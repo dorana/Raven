@@ -133,6 +133,14 @@ function RavenModernAuraBarMixin:OnLoad()
         nameText:SetJustifyH("LEFT")
         self.NameText = nameText
     end
+    if not self.Spark then
+        local spark = self:CreateTexture(nil, "HIGHLIGHT", nil, 7)
+        spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+        spark:SetBlendMode("ADD")
+        spark:SetAlpha(0.9)
+        spark:Hide()
+        self.Spark = spark
+    end
     self:SetMinMaxValues(0, 1)
     self:SetValue(1)
     self:SetStatusBarColor(0.25, 0.55, 0.95)
@@ -213,6 +221,26 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
             end
         elseif self.TimeText then
             self.TimeText:Hide()
+        end
+    end
+
+    -- Spark: anchor to the fill texture's leading edge — WoW tracks it automatically.
+    -- Skip on mini-bars (too small to be useful).
+    local spark = self.Spark
+    if spark and not isMiniBar then
+        local fillTex = self:GetStatusBarTexture()
+        local min, max = self:GetMinMaxValues()
+        local val      = self:GetValue()
+        local range    = max - min
+        local frac     = (range > 0) and ((val - min) / range) or 0
+        if fillTex and frac > 0.002 and frac < 0.998 then
+            local barH = self:GetHeight() or 20
+            spark:SetSize(16, barH * 2)
+            spark:ClearAllPoints()
+            spark:SetPoint("CENTER", fillTex, "RIGHT", 0, 0)
+            spark:Show()
+        else
+            spark:Hide()
         end
     end
 end
