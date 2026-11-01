@@ -406,6 +406,9 @@ local function buildGroupSettings(bg)
         settings.filter = "HELPFUL"
     end
 
+    settings.detectDebuffs = (bg.detectDebuffs == true)
+    settings.detectBuffs = (bg.detectBuffs == true)
+
     -- showAsBars / showMiniBar based on Raven configurations:
     -- Raven configurations 1-8 are bar-style; 9+ are icon-only
     -- Configurations 9-12 are icon layouts with mini-bars (rows/columns, r2l/l2r)
@@ -1019,7 +1022,6 @@ function MOD:PLAYER_REGEN_DISABLED()
 end
 
 local function refreshContainersForUnit(self, unit)
-    print('Updating Groups for : ' .. unit)
     if not self.db or not self.db.profile or not self.db.profile.BarGroups or type(self.db.profile.BarGroups) ~= "table" then return end
     for name, bg in pairs(self.db.profile.BarGroups) do
         if type(bg) == "table" then
@@ -2463,7 +2465,13 @@ function MOD:ConfigureContainerButtons(container, settings)
             end
         end
     else
-        container:AddAuraGroup(container.groupName, settings.filter, options)
+        
+        if settings.detectBuffs and settings.detectDebuffs == true then
+               container:AddAuraGroup(container.groupName .. ":HELPFUL", 'HELPFUL', options)
+               container:AddAuraGroup(container.groupName .. ":HARMFUL", 'HARMFUL', options)
+        else
+            container:AddAuraGroup(container.groupName, settings.filter, options)
+        end
 
         if container.SetAuraGroupLayout then
             pcall(container.SetAuraGroupLayout, container, container.groupName, layout)
