@@ -1,9 +1,10 @@
-## Interface: 110200
+## Interface: 120100
 ## Title: Raven
 ## Notes: Monitors buffs, debuffs and cooldowns and provides timer bars and icons plus helpful notifications
 ## Author: Tomber, Dicebar, Dorana
 ## Version: @project-version@
 ## DefaultState: enabled
+## IconTexture: Interface\AddOns\Raven\Art\raven32
 ## OptionalDependencies: Masque
 ## SavedVariables: RavenDB
 
@@ -19,25 +20,9 @@ Localizations\enUS.lua
 Localizations\ruRU.lua
 
 Main.lua
+Modern.xml
 Profile.lua
 Conditions.lua
 Values.lua
-Bars.lua
-Cancel.lua
-Nest.lua
 Shims.lua
-
-Presets\DeathKnight.lua
-Presets\DemonHunter.lua
-Presets\Druid.lua
-Presets\Evoker.lua
-Presets\Hunter.lua
-Presets\Mage.lua
-Presets\Monk.lua
-Presets\Paladin.lua
-Presets\Priest.lua
-Presets\Rogue.lua
-Presets\Shaman.lua
-Presets\Warlock.lua
-Presets\Warrior.lua
-Presets\General.lua
+Main.Modern.lua

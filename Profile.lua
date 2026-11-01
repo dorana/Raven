@@ -29,10 +29,8 @@ local LSPELL = MOD.LocalSpellNames
 local dispelTypes = {} -- table of debuff types that the character can dispel
 local spellColors = {} -- table of default spell colors
 local spellIDs = {} -- table of cached spell name and id pairs (id = 0 indicates invalid spell name)
-local maxSpellID = 400000 -- set to maximum actual spell id during initialization
 local iconCache = {} -- table of icons intialized from spell table, with entries added when icon cache is accessed
 local professions = {} -- temporary table for profession indices
-local badSpellIDs = { [230747] = true, [238630] = true, [238631] = true, [238632] = true } -- "doug tests"
 
 -- Saved variables don't handle being set to nil properly so need to use alternate value to indicate an option has been turned off
 local Off = 0 -- value used to designate an option is turned off
@@ -131,10 +129,225 @@ MOD.ClassColors = {
 -- Remove unneeded variables from the profile before logout
 local function OnProfileShutDown()
 	MOD:FinalizeSpellIDs() -- save cached spell ids
-	MOD:FinalizeBars() -- strip out all default values to significantly reduce profile file size
+	if MOD.FinalizeBars then MOD:FinalizeBars() end -- strip out all default values to significantly reduce profile file size
 	MOD:FinalizeConditions() -- strip out temporary values from conditions
-	MOD:FinalizeSettings() -- strip default values from layouts
-	MOD:FinalizeInCombatBar() -- save linked settings
+	if MOD.FinalizeSettings then MOD:FinalizeSettings() end -- strip default values from layouts
+	if MOD.FinalizeInCombatBar then MOD:FinalizeInCombatBar() end -- save linked settings
+end
+
+-- Resolve a spell name, numeric string, or #spellID string to a numeric spell ID
+function MOD:ResolveSpellID(spell)
+	if not spell then
+		return nil
+	end
+	if type(spell) == "number" then
+		return (spell > 0) and spell or nil
+	end
+	if type(spell) == "string" then
+		if string.find(spell, "^#%d+") then
+			local id = tonumber(string.sub(spell, 2))
+			return (id and id > 0) and id or nil
+		end
+		local num = tonumber(spell)
+		if num and num > 0 then
+			return num
+		end
+		if MOD.bookSpells and MOD.bookSpells[spell] then
+			local bid = MOD.bookSpells[spell]
+			if bid and bid > 0 then
+				return bid
+			end
+		end
+		if spellIDs and spellIDs[spell] and spellIDs[spell] > 0 then
+			return spellIDs[spell]
+		end
+		if C_Spell and C_Spell.GetSpellIDForSpellIdentifier then
+			local ok, id = pcall(C_Spell.GetSpellIDForSpellIdentifier, spell)
+			if ok and type(id) == "number" and id > 0 then
+				if spellIDs then spellIDs[spell] = id end
+				return id
+			end
+		end
+		if C_Spell and C_Spell.GetSpellInfo then
+			local ok, info = pcall(C_Spell.GetSpellInfo, spell)
+			if ok and info and type(info.spellID) == "number" and info.spellID > 0 then
+				if spellIDs then spellIDs[spell] = info.spellID end
+				return info.spellID
+			end
+		end
+		if _G.GetSpellInfo then
+			local ok, _, _, _, _, _, _, sid = pcall(_G.GetSpellInfo, spell)
+			if ok and type(sid) == "number" and sid > 0 then
+				if spellIDs then spellIDs[spell] = sid end
+				return sid
+			end
+		end
+		if MOD.GetSpellID then
+			local id = MOD:GetSpellID(spell)
+			if id and id > 0 then
+				return id
+			end
+		end
+	end
+	return nil
+end
+
+-- Resolve all custom bar entries in all bar groups and shared custom bars
+function MOD:ResolveAllCustomBars()
+	if not self.db then return end
+	if self.db.profile and self.db.profile.BarGroups then
+		for _, bg in pairs(self.db.profile.BarGroups) do
+			if bg and type(bg) == "table" and bg.bars and type(bg.bars) == "table" then
+				for _, bar in pairs(bg.bars) do
+					if type(bar) == "table" then
+						if not bar.resolvedSpellId or bar.resolvedSpellId == 0 then
+							local action = bar.action
+							if action then
+								local id = self:ResolveSpellID(action)
+								if id and id > 0 then
+									bar.resolvedSpellId = id
+									if type(action) == "string" and string.find(action, "^#%d+") then
+										local sname = MOD.SHIM and MOD.SHIM:GetSpellInfo(id)
+										if sname and sname ~= "" and (not bar.barLabel or bar.barLabel == "" or bar.barLabel == action) then
+											bar.barLabel = sname
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if self.db.global and self.db.global.CustomBars then
+		for _, customBars in pairs(self.db.global.CustomBars) do
+			if type(customBars) == "table" then
+				for _, bar in pairs(customBars) do
+					if type(bar) == "table" then
+						if not bar.resolvedSpellId or bar.resolvedSpellId == 0 then
+							local action = bar.action
+							if action then
+								local id = self:ResolveSpellID(action)
+								if id and id > 0 then
+									bar.resolvedSpellId = id
+									if type(action) == "string" and string.find(action, "^#%d+") then
+										local sname = MOD.SHIM and MOD.SHIM:GetSpellInfo(id)
+										if sname and sname ~= "" and (not bar.barLabel or bar.barLabel == "" or bar.barLabel == action) then
+											bar.barLabel = sname
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Resolve all spell lists at addon initialization time
+function MOD:ResolveAllSpellLists()
+	if not self.db or not self.db.profile then
+		return
+	end
+	self.db.profile.SpellIDLists = self.db.profile.SpellIDLists or {}
+	self.db.profile.SpellLists = self.db.profile.SpellIDLists
+	self.db.profile.SpellIDs = self.db.profile.SpellIDLists
+
+	if self.db.global and self.db.global.SpellLists then
+		for listName, spellList in pairs(self.db.global.SpellLists) do
+			local idList = self.db.profile.SpellIDLists[listName]
+			if not idList then
+				idList = {}
+				self.db.profile.SpellIDLists[listName] = idList
+			end
+			if type(spellList) == "table" then
+				for spellKey, spellVal in pairs(spellList) do
+					local spellId = self:ResolveSpellID(spellKey)
+					if not spellId and type(spellVal) == "number" and spellVal > 0 then
+						spellId = spellVal
+					end
+					if spellId and spellId > 0 then
+						idList[spellId] = true
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Retrieve the resolved spell ID table for a list name
+function MOD:GetSpellIDList(listName)
+	if not listName then
+		return nil
+	end
+	if self.db and self.db.profile then
+		if self.db.profile.SpellIDLists and self.db.profile.SpellIDLists[listName] then
+			return self.db.profile.SpellIDLists[listName]
+		end
+		if self.db.profile.SpellLists and self.db.profile.SpellLists[listName] then
+			return self.db.profile.SpellLists[listName]
+		end
+		if self.db.profile.SpellIDs and self.db.profile.SpellIDs[listName] then
+			return self.db.profile.SpellIDs[listName]
+		end
+	end
+	return nil
+end
+
+-- Update a single entry in the profile's resolved SpellID list when options change
+function MOD:UpdateSpellIDList(listName, spellKey, added)
+	if not self.db or not self.db.profile or not listName then
+		return
+	end
+	self.db.profile.SpellIDLists = self.db.profile.SpellIDLists or {}
+	self.db.profile.SpellLists = self.db.profile.SpellIDLists
+	self.db.profile.SpellIDs = self.db.profile.SpellIDLists
+	local idList = self.db.profile.SpellIDLists[listName]
+	if not idList then
+		idList = {}
+		self.db.profile.SpellIDLists[listName] = idList
+	end
+
+	local spellId = self:ResolveSpellID(spellKey)
+	if spellId and spellId > 0 then
+		if added then
+			idList[spellId] = true
+		else
+			idList[spellId] = nil
+		end
+	elseif not added then
+		-- Rebuild list from global if name cannot be directly un-resolved
+		table.wipe(idList)
+		local globalList = self.db.global and self.db.global.SpellLists and self.db.global.SpellLists[listName]
+		if globalList and type(globalList) == "table" then
+			for k, v in pairs(globalList) do
+				local id = self:ResolveSpellID(k) or (type(v) == "number" and v)
+				if id and id > 0 then
+					idList[id] = true
+				end
+			end
+		end
+	end
+
+	if self.UpdateContainers then
+		self:UpdateContainers()
+	end
+end
+
+-- Reset a profile SpellID list
+function MOD:ResetSpellIDList(listName)
+	if not self.db or not self.db.profile or not listName then
+		return
+	end
+	if self.db.profile.SpellIDLists and self.db.profile.SpellIDLists[listName] then
+		table.wipe(self.db.profile.SpellIDLists[listName])
+	end
+	if self.UpdateContainers then
+		self:UpdateContainers()
+	end
 end
 
 -- Initialize profile used to customize the addon
@@ -149,7 +362,7 @@ function MOD:InitializeProfile()
 	MOD:SetDimensionDefaults(MOD.DefaultProfile.global.Defaults)
 	MOD:SetFontTextureDefaults(MOD.DefaultProfile.global.Defaults)
 	MOD:SetTimeFormatDefaults(MOD.DefaultProfile.global.Defaults)
-	MOD:SetInCombatBarDefaults()
+	if MOD.SetInCombatBarDefaults then MOD:SetInCombatBarDefaults() end
 
 	-- Get profile from database, providing default profile for initialization
 	MOD.db = LibStub("AceDB-3.0"):New("RavenDB", MOD.DefaultProfile)
@@ -157,7 +370,9 @@ function MOD:InitializeProfile()
 	MOD:MigrateDB()
 
 	MOD:InitializeSpellIDs() -- restore cached spell ids
-	MOD:InitializeSettings() -- initialize bar group settings with default values
+	MOD:ResolveAllSpellLists() -- resolve all spell list entries to numeric spell IDs
+	MOD:ResolveAllCustomBars() -- resolve all custom bar aura entries to numeric spell IDs
+	if MOD.InitializeSettings then MOD:InitializeSettings() end -- initialize bar group settings with default values
 end
 
 function MOD:MigrateDB()
@@ -196,16 +411,6 @@ end
 -- Initialize spells for class auras and cooldowns, also scan other classes for group buffs and cooldowns
 -- Buffs, debuffs and cooldowns are tracked in tables containing name, color, class, race
 function MOD:SetSpellDefaults()
-	local id = maxSpellID
-	while id > 1 do -- find the highest actual spell id by scanning down from a really big number
-		id = id - 1
-		local n = SHIM:GetSpellInfo(id)
-		if n then
-			break
-		end
-	end
-	maxSpellID = id + 1
-
 	for id, hex in pairs(MOD.defaultColors) do -- add spell colors with localized names to the profile
 		local c = MOD.HexColor(hex) -- convert from hex coded string
 		local name = SHIM:GetSpellInfo(id) -- get localized name from the spell id
@@ -857,17 +1062,35 @@ function MOD:GetSpellID(name)
 		end -- verify it is still valid
 	end
 	if not id and not InCombatLockdown() then -- disallow the search when in combat due to script time limit
-		local sid = 1 -- scan all possible spell ids (time consuming so cache the result)
-		spellIDs[name] = 0 -- initialize cache to 0 to indicate invalid spell name to avoid searching again
-		while sid < maxSpellID do -- determined during initialization
-			sid = sid + 1
-			if not badSpellIDs[sid] then -- bogus spell ids that trigger a (recoverable) crash report in Shadowlands beta
-				if name == SHIM:GetSpellInfo(sid) then -- found the name!
-					spellIDs[name] = sid -- remember valid spell name and id pairs
-					return sid
-				end
+		if MOD.bookSpells and MOD.bookSpells[name] then
+			local bid = MOD.bookSpells[name]
+			if bid and bid > 0 then
+				spellIDs[name] = bid
+				return bid
 			end
 		end
+		if C_Spell and C_Spell.GetSpellIDForSpellIdentifier then
+			local ok, sid = pcall(C_Spell.GetSpellIDForSpellIdentifier, name)
+			if ok and type(sid) == "number" and sid > 0 then
+				spellIDs[name] = sid
+				return sid
+			end
+		end
+		if C_Spell and C_Spell.GetSpellInfo then
+			local ok, info = pcall(C_Spell.GetSpellInfo, name)
+			if ok and info and type(info.spellID) == "number" and info.spellID > 0 then
+				spellIDs[name] = info.spellID
+				return info.spellID
+			end
+		end
+		if _G.GetSpellInfo then
+			local ok, _, _, _, _, _, _, sid = pcall(_G.GetSpellInfo, name)
+			if ok and type(sid) == "number" and sid > 0 then
+				spellIDs[name] = sid
+				return sid
+			end
+		end
+		spellIDs[name] = 0 -- cache invalid spell name to avoid searching repeatedly
 	end
 	return id
 end
@@ -1349,6 +1572,14 @@ function MOD:RegisterSpellList(name, spellList, reset)
 				count = count + 1
 			end
 			slt[n] = id
+			if MOD.db and MOD.db.profile and MOD.db.profile.SpellIDLists then
+				local idList = MOD.db.profile.SpellIDLists[name]
+				if not idList then
+					idList = {}
+					MOD.db.profile.SpellIDLists[name] = idList
+				end
+				idList[id] = true
+			end
 		else
 			if spell and MOD.db.profile.spellDebug then
 				print(L["Not valid string"](spell))
@@ -1527,6 +1758,7 @@ MOD.DefaultProfile = {
 		InCombatBar = {}, -- settings for the in-combat bar used to cancel buffs in combat
 		InCombatBuffs = {}, -- list of buffs that can be cancelled in-combat
 		WeaponBuffDurations = {}, -- cache of buff durations used for weapon buffs
+		SpellIDLists = {}, -- resolved numeric spell id lists for modern aura container filtering
 		version = 0, -- allows step-by-step migrations to support splitting options while preserving backwards compatibility
 	},
 }

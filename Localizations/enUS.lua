@@ -2272,6 +2272,24 @@ L["Alt Power"] = true
 L["Threat"] = true
 L["Absorb"] = true
 L["Stagger"] = true
+
+-- Main.Modern.lua (Modern engine runtime strings)
+L["MODERN_ENABLED"]                = "|cff6699ffRaven|r: Modern engine enabled."
+L["MODERN_MOVE_BLOCKED_COMBAT"]    = "|cff6699ffRaven|r: Move mode cannot be used in combat."
+L["MODERN_MOVE_ENABLED"]           = "|cff6699ffRaven|r: Move mode enabled. Drag group anchors to reposition."
+L["MODERN_GROUPS_LOCKED"]          = "|cff6699ffRaven|r: Groups locked."
+L["MODERN_ANCHOR_GROWTH_PREFIX"]   = "Growth: "
+L["MODERN_ANCHOR_DRAG"]            = "Drag to move this aura group."
+L["MODERN_FLOW_DOWN_RIGHT"]        = "Down and Right"
+L["MODERN_FLOW_UP_RIGHT"]          = "Up and Right"
+L["MODERN_FLOW_DOWN_LEFT"]         = "Down and Left"
+L["MODERN_FLOW_UP_LEFT"]           = "Up and Left"
+L["MODERN_WEAPON_SLOT_MAIN_HAND"]  = "Main Hand"
+L["MODERN_WEAPON_SLOT_OFF_HAND"]   = "Off Hand"
+L["MODERN_WEAPON_SLOT_RANGED"]     = "Ranged"
+L["MODERN_DUMMY_ENCHANT_PREFIX"]   = "Enchant: "
+L["MODERN_DUMMY_WEAPON_FALLBACK"]  = "Weapon"
+L["MODERN_DUMMY_CUSTOM_AURA_NAME"] = "Custom Aura"
 L["Raid Marker"] = true
 L["PVP"] = true
 L["Map X"] = true

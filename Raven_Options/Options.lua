@@ -634,7 +634,7 @@ local function CopyBarGroupConfiguration(name)
 		for n in pairs(MOD.BarGroupLayoutTemplate) do
 			bg[n] = abg[n]
 		end
-		MOD:UpdateAllBarGroups()
+		ReloadBarGroup(bg, "configuration")
 	end
 end
 
@@ -644,7 +644,7 @@ local function CopyBarGroupFontsAndTextures(name)
 	local abg = MOD.db.profile.BarGroups[name]
 	if IsOn(abg) and (bg.name ~= name) then -- make sure not same bar groups
 		MOD:CopyFontsAndTextures(abg, bg)
-		MOD:UpdateAllBarGroups()
+		ReloadBarGroup(bg, "fontsAndTextures")
 	end
 end
 
@@ -654,7 +654,7 @@ local function CopyBarGroupStandardColors(name)
 	local abg = MOD.db.profile.BarGroups[name]
 	if IsOn(abg) and (bg.name ~= name) then -- make sure not same bar groups
 		MOD:CopyStandardColors(abg, bg)
-		MOD:UpdateAllBarGroups()
+		ReloadBarGroup(bg, "standardColors")
 	end
 end
 
@@ -821,6 +821,35 @@ local function AddBarToGroup(bg, bar)
 	if not bar.action then
 		return false
 	end -- make sure action is set to avoid invalid bars
+
+	if not bar.resolvedSpellId and bar.action then
+		if type(bar.action) == "number" then
+			bar.resolvedSpellId = (bar.action > 0) and bar.action or nil
+		elseif type(bar.action) == "string" then
+			if string.find(bar.action, "^#%d+") then
+				local id = tonumber(string.sub(bar.action, 2))
+				if id and id > 0 then
+					bar.resolvedSpellId = id
+					local sname = MOD.SHIM and MOD.SHIM:GetSpellInfo(id)
+					if sname and sname ~= "" and (not bar.barLabel or bar.barLabel == "" or bar.barLabel == bar.action) then
+						bar.barLabel = sname
+					end
+				end
+			else
+				local num = tonumber(bar.action)
+				if num and num > 0 then
+					bar.resolvedSpellId = num
+					local sname = MOD.SHIM and MOD.SHIM:GetSpellInfo(num)
+					if sname and sname ~= "" and (not bar.barLabel or bar.barLabel == "" or bar.barLabel == bar.action) then
+						bar.barLabel = sname
+					end
+				elseif MOD.ResolveSpellID then
+					bar.resolvedSpellId = MOD:ResolveSpellID(bar.action)
+				end
+			end
+		end
+	end
+
 	for k, n in pairs(bg.bars) do -- scan current bars and see if this bar is a duplicate, only tricky part is the castBy setting
 		local ok = true
 		if (bar.action ~= "###Unconditional") and (bar.action == n.action) and (bar.barType == n.barType) and (bar.monitor == n.monitor) then
@@ -1172,7 +1201,7 @@ local function GetBarIcon(info)
 	return MOD:GetIconForBar(b)
 end
 
--- Check for duplicate labels, including "other labels"
+-- Check for duplicate labels, incsaluding "other labels"
 local function IsDuplicateLabel(bg, newLabel)
 	for _, n in pairs(bg.bars) do
 		if n.barLabel == newLabel then
@@ -1535,6 +1564,112 @@ local function GetSelectedDependency()
 	return conditions.dependency
 end
 
+-- Settings listed here only require a lightweight reconfigure of existing frames.
+-- Anything NOT in this table triggers a full single-frame reload for the bar group.
+local noRedrawSettings = {
+	-- Text alignments
+	labelAlign = true,
+	timeAlign = true,
+	timeIcon = true,
+	iconAlign = true,
+	labelCenter = true,
+	labelWrap = true,
+	labelAdjust = true,
+	labelAuto = true,
+	labelSpecial = true,
+	timeSpecial = true,
+	iconSpecial = true,
+
+	-- Visibility toggles
+	hideLabel = true,
+	hideValue = true,
+	hideSpark = true,
+	hideClock = true,
+	hideCount = true,
+	hideBar = true,
+	hideIcon = true,
+
+	-- Offsets & Insets
+	labelOffset = true,
+	labelInset = true,
+	timeOffset = true,
+	timeInset = true,
+	iconOffset = true,
+	durationOffset = true,
+
+	-- Fonts & Text Styling
+	labelFont = true,
+	labelFSize = true,
+	labelAlpha = true,
+	labelColor = true,
+	labelOutline = true,
+	labelShadow = true,
+	labelThick = true,
+	labelMono = true,
+
+	timeFont = true,
+	timeFSize = true,
+	timeAlpha = true,
+	timeColor = true,
+	timeOutline = true,
+	timeShadow = true,
+	timeThick = true,
+	timeMono = true,
+
+	iconFont = true,
+	iconFSize = true,
+	iconAlpha = true,
+	iconColor = true,
+	iconOutline = true,
+	iconShadow = true,
+	iconThick = true,
+	iconMono = true,
+	fontSize = true,
+
+	-- Bar Dimensions
+	barWidth = true,
+	barHeight = true,
+	i_barWidth = true,
+	i_barHeight = true,
+
+	-- Textures & Colors
+	texture = true,
+	bgtexture = true,
+	borderTexture = true,
+	backdropTexture = true,
+	backdropPanel = true,
+	colorBuff = true,
+	colorDebuff = true,
+	colorCooldown = true,
+
+	-- Sounds / FX
+	soundExpire = true,
+	soundReady = true,
+	soundAltExpire = true,
+	soundAltReady = true,
+}
+
+-- Reload a specific bar group, choosing between soft reload and single-frame reload based on field name
+local function ReloadBarGroup(bg, fname)
+	if not bg then return end
+	local isSoft = (fname and noRedrawSettings[fname]) == true
+	if isSoft then
+		if MOD.SoftReloadBarGroup then
+			MOD:SoftReloadBarGroup(bg)
+		elseif MOD.SoftRefreshGroup then
+			MOD:SoftRefreshGroup(bg.name or bg)
+		else
+			MOD:UpdateBarGroup(bg)
+		end
+	else
+		if MOD.ReloadBarGroup then
+			MOD:ReloadBarGroup(bg, false)
+		else
+			MOD:UpdateBarGroup(bg)
+		end
+	end
+end
+
 -- Set a field in the current bar group
 local function SetBarGroupField(fname, value)
 	local n = GetBarGroupEntry()
@@ -1555,7 +1690,7 @@ local function SetBarGroupField(fname, value)
 		if fname == "filterCooldownLink" then
 			MOD:InitializeFilterList(n, "Cooldown")
 		end -- special case for linked cooldown filters
-		MOD:UpdateAllBarGroups() -- any field changes need to be reflected in the actual bars on the display
+		ReloadBarGroup(n, fname) -- reload only this bar group (soft or single-frame reload)
 	end
 end
 
@@ -1711,7 +1846,7 @@ local function AddBarGroupFilter(actionType, actionName)
 		end
 		filterList[actionName] = actionName
 		n[selectName] = actionName
-		MOD:UpdateAllBarGroups() -- any field changes need to be reflected in the actual bars on the display
+		ReloadBarGroup(n, "filter") -- reload this bar group
 	end
 end
 
@@ -1725,7 +1860,7 @@ local function DeleteBarGroupFilter(actionType, actionName)
 			filterList[actionName] = nil
 			n[selectName] = nil
 		end
-		MOD:UpdateAllBarGroups() -- any field changes need to be reflected in the actual bars on the display
+		ReloadBarGroup(n, "filter") -- reload this bar group
 	end
 end
 
@@ -2107,6 +2242,9 @@ local function AddNewSpellList(name, copySelected)
 		end
 		lists.select = name
 		lists.list = slt
+		if MOD.ResolveAllSpellLists then
+			MOD:ResolveAllSpellLists()
+		end
 	else
 		lists.select = nil
 		lists.list = nil
@@ -2124,6 +2262,15 @@ end
 local function DeleteSpellList()
 	if lists.select then
 		MOD.db.global.SpellLists[lists.select] = nil
+		if MOD.db.profile and MOD.db.profile.SpellIDLists then
+			MOD.db.profile.SpellIDLists[lists.select] = nil
+		end
+		if MOD.db.profile and MOD.db.profile.SpellLists then
+			MOD.db.profile.SpellLists[lists.select] = nil
+		end
+		if MOD.db.profile and MOD.db.profile.SpellIDs then
+			MOD.db.profile.SpellIDs[lists.select] = nil
+		end
 	end
 	SetSelectedSpellList(nil)
 end
@@ -6459,8 +6606,11 @@ MOD.OptionsTable = {
 									set = function(info, n)
 										n = ValidateSpellName(n, true, false)
 										if n and lists.list then
-											lists.list[n] = MOD:GetSpellID(n) or true
+											lists.list[n] = (MOD.ResolveSpellID and MOD:ResolveSpellID(n)) or MOD:GetSpellID(n) or true
 											lists.spell = n
+											if lists.select and MOD.UpdateSpellIDList then
+												MOD:UpdateSpellIDList(lists.select, n, true)
+											end
 										end
 									end,
 								},
@@ -6488,8 +6638,12 @@ MOD.OptionsTable = {
 									desc = L["Delete the selected spell from the list."],
 									func = function(info)
 										if lists.list and lists.spell then
-											lists.list[lists.spell] = nil
+											local deleted = lists.spell
+											lists.list[deleted] = nil
 											lists.spell = CheckListEntry(lists.list, nil)
+											if lists.select and MOD.UpdateSpellIDList then
+												MOD:UpdateSpellIDList(lists.select, deleted, false)
+											end
 										end
 									end,
 								},
@@ -6506,6 +6660,9 @@ MOD.OptionsTable = {
 										if lists.list then
 											table.wipe(lists.list)
 											lists.spell = nil
+											if lists.select and MOD.ResetSpellIDList then
+												MOD:ResetSpellIDList(lists.select)
+											end
 										end
 									end,
 								},
@@ -15583,6 +15740,7 @@ MOD.OptionsTable = {
 									width = "half",
 									desc = L["If checked and the bar group is locked, snap to center at the anchor position."],
 									disabled = function()
+										if not MOD.isClassic then return true end
 										local t = MOD.Nest_SupportedConfigurations[GetBarGroupField("configuration")]
 										return not t.iconOnly or t.bars == "stripe"
 									end,

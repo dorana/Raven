@@ -1171,6 +1171,12 @@ end
 
 -- Update a bar group with the current values in the profile
 function MOD:UpdateBarGroup(bp)
+	if not bp then return end
+	if type(bp) == "string" then
+		bp = self.db and self.db.profile and self.db.profile.BarGroups and self.db.profile.BarGroups[bp]
+	end
+	if not bp then return end
+
 	if bp.enabled then
 		if bp.linkSettings then
 			UpdateLinkedSettings(bp, true)
@@ -1409,6 +1415,24 @@ function MOD:UpdateBarGroup(bp)
 	else
 		MOD:ReleaseBarGroup(bp)
 	end
+end
+
+function MOD:SoftReloadBarGroup(bp)
+	if not bp then return end
+	self:UpdateBarGroup(bp)
+end
+
+function MOD:SoftRefreshGroup(groupName)
+	local name = type(groupName) == "table" and groupName.name or groupName
+	local bg = self.db and self.db.profile and self.db.profile.BarGroups and self.db.profile.BarGroups[name]
+	if bg then
+		self:UpdateBarGroup(bg)
+	end
+end
+
+function MOD:ReloadBarGroup(bp, isSoft)
+	if not bp then return end
+	self:UpdateBarGroup(bp)
 end
 
 -- Setup graphics library to show a horizontal stripe
