@@ -1198,7 +1198,7 @@ local function GetBarIcon(info)
 		end
 		return defaultValueIcon
 	end
-	return MOD:GetIconForBar(b)
+	return MOD.GetIconForBar and MOD:GetIconForBar(b) or 134400
 end
 
 -- Check for duplicate labels, incsaluding "other labels"
@@ -2592,6 +2592,7 @@ end
 
 -- Prepare a table of time format options showing examples to choose from with select dropdown menu
 local function GetTimeFormatList(s, c)
+	if not MOD.Nest_TimeFormatOptions or not MOD.Nest_FormatTime then return {} end
 	local i, menu = 1, {}
 	while i <= #MOD.Nest_TimeFormatOptions do
 		local f = MOD.Nest_FormatTime
@@ -17799,7 +17800,7 @@ MOD.OptionsTable = {
 									step = 0.01,
 									desc = L["Set horizontal position as percentage of overall width (cannot move beyond edge of display)."],
 									get = function(info)
-										return GetBarGroupField("pointX") * 100
+										return (GetBarGroupField("pointX") or 0) * 100
 									end,
 									set = function(info, value)
 										SetBarGroupField("pointXR", nil)

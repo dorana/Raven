@@ -2405,82 +2405,91 @@ function MOD:ConfigureContainerButtons(container, settings)
     end
 
     if settings.isCustom then
-        -- Custom bar group: iterate configured bars and register individual AuraGroups
-        -- DO NOT add any default AuraGroup. If no custom auras exist, leave container empty.
-        local customBarList = {}
-        if settings.customBars and type(settings.customBars) == "table" then
-            for k, bar in pairs(settings.customBars) do
-                if type(bar) == "table" and bar.enableBar ~= false then
-                    table.insert(customBarList, { key = k, bar = bar })
-                end
-            end
-            table.sort(customBarList, function(a, b)
-                local sa = tonumber(a.bar.sorder) or 0
-                local sb = tonumber(b.bar.sorder) or 0
-                if sa ~= sb then return sa < sb end
-                local ka = tonumber(a.key) or 0
-                local kb = tonumber(b.key) or 0
-                if ka ~= kb then return ka < kb end
-                return tostring(a.key) < tostring(b.key)
-            end)
-        end
+        -- Collect resolved spell IDs, split by aura type, then register one AuraGroup
+        -- per type (HELPFUL / HARMFUL) on the same container — mirrors how auto bar groups
+        -- handle the mixed buffs+debuffs case.
+        local helpfulIDs = {}
+        local harmfulIDs = {}
 
-        for idx, item in ipairs(customBarList) do
-            local bar = item.bar
-            local spellId = bar.resolvedSpellId or (MOD.ResolveSpellID and MOD:ResolveSpellID(bar.action))
-            if not spellId and bar.action then
-                if type(bar.action) == "number" then
-                    spellId = (bar.action > 0) and bar.action or nil
-                elseif type(bar.action) == "string" then
-                    local num = tonumber(string.match(bar.action, "^#?(%d+)"))
-                    if num and num > 0 then
-                        spellId = num
+        if settings.customBars and type(settings.customBars) == "table" then
+            for _, bar in pairs(settings.customBars) do
+                if type(bar) == "table" and bar.enableBar ~= false then
+                    local spellId = bar.resolvedSpellId or (MOD.ResolveSpellID and MOD:ResolveSpellID(bar.action))
+                    if not spellId and bar.action then
+                        if type(bar.action) == "number" then
+                            spellId = (bar.action > 0) and bar.action or nil
+                        elseif type(bar.action) == "string" then
+                            local num = tonumber(string.match(bar.action, "^#?(%d+)"))
+                            if num and num > 0 then spellId = num end
+                        end
+                    end
+                    if spellId and spellId > 0 then
+                        bar.resolvedSpellId = spellId
+                        if bar.barType == "Debuff" or bar.barType == "HARMFUL" then
+                            harmfulIDs[spellId] = true
+                            print("Adding : " .. spellId .. " to HARMFUL")
+                        else
+                            print("Adding : " .. spellId .. " to HELPFUL")
+                            helpfulIDs[spellId] = true
+                        end
                     end
                 end
             end
-            if spellId and spellId > 0 then
-                bar.resolvedSpellId = spellId
-                local groupKey = tostring(container.groupName) .. "_Custom_" .. tostring(idx)
-                local filter = (bar.barType == "Debuff" or bar.barType == "HARMFUL") and "HARMFUL" or "HELPFUL"
-                local customGroupOptions = {
-                    templateNames    = { "RavenModernAuraButtonTemplate" },
-                    maxFrameCount    = 1,
-                    sortMethod       = sortMethodVal,
-                    sortDirection    = sortDirectionVal,
-                    sortType         = rawSortMethod,
-                    sortOrder        = rawSortDirection,
-                    initializeFrame  = MyAuraButtonInitializer,
-                    layout           = layout,
-                    candidateFilters = {
-                        includeSpellIDs = { [spellId] = true },
-                    },
-                }
-                container:AddAuraGroup(groupKey, filter, customGroupOptions)
-                if container.SetAuraGroupLayout then
-                    pcall(container.SetAuraGroupLayout, container, groupKey, layout)
-                end
-                if container.SetAuraGroupSortMethod then
-                    pcall(container.SetAuraGroupSortMethod, container, groupKey, sortMethodVal, sortDirectionVal)
-                end
+        end
+
+        local customGroups = {}
+        if next(helpfulIDs) then
+            table.insert(customGroups, { key = container.groupName .. "_HELPFUL", filter = "HELPFUL", ids = helpfulIDs })
+        end
+        if next(harmfulIDs) then
+            table.insert(customGroups, { key = container.groupName .. "_HARMFUL", filter = "HARMFUL", ids = harmfulIDs })
+        end
+
+        for _, entry in ipairs(customGroups) do
+            local customOptions = {
+                templateNames    = { "RavenModernAuraButtonTemplate" },
+                maxFrameCount    = settings.maxAuras or 10,
+                sortMethod       = sortMethodVal,
+                sortDirection    = sortDirectionVal,
+                sortType         = rawSortMethod,
+                sortOrder        = rawSortDirection,
+                initializeFrame  = MyAuraButtonInitializer,
+                layout           = layout,
+                candidateFilters = { includeSpellIDs = entry.ids },
+            }
+            container:AddAuraGroup(entry.key, entry.filter, customOptions)
+            if container.SetAuraGroupLayout then
+                pcall(container.SetAuraGroupLayout, container, entry.key, layout)
+            end
+            if container.SetAuraGroupSortMethod then
+                pcall(container.SetAuraGroupSortMethod, container, entry.key, sortMethodVal, sortDirectionVal)
             end
         end
     else
-        
-        if settings.detectBuffs and settings.detectDebuffs == true then
-               container:AddAuraGroup(container.groupName .. ":HELPFUL", 'HELPFUL', options)
-               container:AddAuraGroup(container.groupName .. ":HARMFUL", 'HARMFUL', options)
+        -- Auto bar group: one AuraGroup per filter type needed.
+        local groupsToAdd
+        if settings.detectBuffs and settings.detectDebuffs then
+            groupsToAdd = {
+                { key = container.groupName .. "_HELPFUL", filter = "HELPFUL" },
+                { key = container.groupName .. "_HARMFUL", filter = "HARMFUL" },
+            }
         else
-            container:AddAuraGroup(container.groupName, settings.filter, options)
+            groupsToAdd = {
+                { key = container.groupName, filter = settings.filter },
+            }
         end
 
-        if container.SetAuraGroupLayout then
-            pcall(container.SetAuraGroupLayout, container, container.groupName, layout)
+        for _, entry in ipairs(groupsToAdd) do
+            container:AddAuraGroup(entry.key, entry.filter, options)
+            if container.SetAuraGroupLayout then
+                pcall(container.SetAuraGroupLayout, container, entry.key, layout)
+            end
+            if container.SetAuraGroupSortMethod then
+                pcall(container.SetAuraGroupSortMethod, container, entry.key, sortMethodVal, sortDirectionVal)
+            end
         end
         if container.SetItemEnchantmentLayout then
             pcall(container.SetItemEnchantmentLayout, container, layout)
-        end
-        if container.SetAuraGroupSortMethod then
-            pcall(container.SetAuraGroupSortMethod, container, container.groupName, sortMethodVal, sortDirectionVal)
         end
     end
     if container.UpdateAllAuras then
