@@ -2427,9 +2427,7 @@ function MOD:ConfigureContainerButtons(container, settings)
                         bar.resolvedSpellId = spellId
                         if bar.barType == "Debuff" or bar.barType == "HARMFUL" then
                             harmfulIDs[spellId] = true
-                            print("Adding : " .. spellId .. " to HARMFUL")
                         else
-                            print("Adding : " .. spellId .. " to HELPFUL")
                             helpfulIDs[spellId] = true
                         end
                     end
