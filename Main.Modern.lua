@@ -1007,12 +1007,37 @@ function MOD:OnEnable()
         end
     end)
     if BuffFrame then
-        BuffFrame:SetShown(false)
-        BuffFrame:HookScript("OnShow", function(f) safeHide(f) end)
+        BuffFrame:HookScript("OnShow", function(f)
+            if MOD.db and MOD.db.profile and MOD.db.profile.hideBlizz then safeHide(f) end
+        end)
     end
     if DebuffFrame then
-        DebuffFrame:SetShown(false)
-        DebuffFrame:HookScript("OnShow", function(f) safeHide(f) end)
+        DebuffFrame:HookScript("OnShow", function(f)
+            if MOD.db and MOD.db.profile and MOD.db.profile.hideBlizz then safeHide(f) end
+        end)
+    end
+    self:ApplyHideBlizzard()
+end
+
+-- Show or hide the Blizzard buff/debuff frames based on the hideBlizz profile flag.
+function MOD:ApplyHideBlizzard()
+    local shouldHide = self.db and self.db.profile and self.db.profile.hideBlizz
+    if BuffFrame then
+        if shouldHide then safeHide(BuffFrame) else pcall(BuffFrame.SetShown, BuffFrame, true) end
+    end
+    if DebuffFrame then
+        if shouldHide then safeHide(DebuffFrame) else pcall(DebuffFrame.SetShown, DebuffFrame, true) end
+    end
+end
+
+-- Show or hide all bar group containers based on the enabled profile flag.
+function MOD:ApplyEnabledState()
+    local isEnabled = not self.db or not self.db.profile or self.db.profile.enabled ~= false
+    if isEnabled then
+        self:UpdateContainers()
+    else
+        for _, container in pairs(self.containers) do safeHide(container) end
+        for _, anchor   in pairs(self.anchors)    do safeHide(anchor)    end
     end
 end
 
@@ -1144,6 +1169,7 @@ end
 
 function MOD:InitializeBars()
     if not self.db or not self.db.profile or not self.db.profile.BarGroups then return end
+    if self.db.profile.enabled == false then return end
     for _, bg in pairs(self.db.profile.BarGroups) do
         if bg and type(bg) == "table" then
             if MOD.db and MOD.db.global and MOD.db.global.Defaults then

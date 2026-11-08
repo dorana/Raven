@@ -2793,6 +2793,9 @@ MOD.OptionsTable = {
 							end,
 							set = function(info, value)
 								MOD.db.profile.enabled = value
+								if MOD.isModernUI and MOD.ApplyEnabledState then
+									MOD:ApplyEnabledState()
+								end
 							end,
 						},
 						EnableHideBlizz = {
@@ -2805,6 +2808,9 @@ MOD.OptionsTable = {
 							end,
 							set = function(info, value)
 								MOD.db.profile.hideBlizz = value
+								if MOD.isModernUI and MOD.ApplyHideBlizzard then
+									MOD:ApplyHideBlizzard()
+								end
 							end,
 						},
 						EnableMuteSFX = {
