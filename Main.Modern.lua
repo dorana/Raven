@@ -1147,11 +1147,17 @@ function MOD:OptionsPanel()
 		if not loaded then
 			print(L["Failed to load "] .. tostring(MOD_Options) .. ": " .. tostring(reason))
 			optionsFailed = true
+			optionsLoaded = false
 		end
 	end
 
 	if not optionsFailed then
-		MOD:ToggleOptions()
+		if MOD.ToggleOptions then
+			MOD:ToggleOptions()
+		else
+			print(L["Failed to load "] .. tostring(MOD_Options) .. ": ToggleOptions not defined")
+			optionsFailed = true
+		end
 	end
 end
 

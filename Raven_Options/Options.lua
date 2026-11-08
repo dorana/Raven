@@ -12555,20 +12555,20 @@ MOD.OptionsTable = {
 							},
 						},
 						ExcludeUnitGroup = {
-							type = "group",
-							order = 15,
-							name = L["Exclude On"],
-							inline = true,
-							disabled = function(info)
-								return not GetBarGroupField("detectBuffs")
-							end,
-							args = {
-								PlayerBuff = {
-									type = "toggle",
-									order = 10,
-									name = L["Player"],
-									desc = L["If checked, exclude buffs if they are on the player."],
-									get = function(info)
+								type = "group",
+								order = 15,
+								name = L["Exclude On"],
+								inline = true,
+								disabled = function(info)
+									return not GetBarGroupField("detectBuffs") or MOD.isModernUI
+								end,
+								args = {
+									PlayerBuff = {
+										type = "toggle",
+										order = 10,
+										name = L["Player"],
+										desc = L["If checked, exclude buffs if they are on the player."],
+										get = function(info)
 										return GetBarGroupField("noPlayerBuffs")
 									end,
 									set = function(info, value)
@@ -12623,7 +12623,7 @@ MOD.OptionsTable = {
 								return GetBarGroupField("detectAllBuffs")
 							end,
 							disabled = function(info)
-								return not GetBarGroupField("detectBuffs")
+									return not GetBarGroupField("detectBuffs") or MOD.isModernUI
 							end,
 							args = {
 								MyBuff = {
@@ -12725,23 +12725,24 @@ MOD.OptionsTable = {
 							},
 						},
 						IncludeByType = {
-							type = "group",
-							order = 30,
-							name = L["Include By Type"],
-							inline = true,
-							width = "full",
-							disabled = function(info)
-								return not GetBarGroupField("detectBuffs")
-							end,
-							args = {
-								Enable = {
-									type = "toggle",
-									order = 10,
-									name = L["Enable"],
-									desc = L["Include buff types string"],
+								type = "group",
+								order = 30,
+								name = L["Include By Type"],
+								inline = true,
+								width = "full",
+								disabled = function(info)
+									return not GetBarGroupField("detectBuffs") or MOD.isModernUI
+								end,
+								args = {
+									Enable = {
+										type = "toggle",
+										order = 10,
+										name = L["Enable"],
+										desc = L["Include buff types string"],
 									get = function(info)
-										return GetBarGroupField("detectBuffTypes")
-									end,
+											if MOD.isModernUI then return false end
+											return GetBarGroupField("detectBuffTypes")
+										end,
 									set = function(info, v)
 										SetBarGroupField("detectBuffTypes", v)
 									end,
@@ -12751,10 +12752,11 @@ MOD.OptionsTable = {
 									order = 15,
 									name = L["Castable"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs that the player can cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectCastable")
 									end,
 									set = function(info, value)
@@ -12766,10 +12768,11 @@ MOD.OptionsTable = {
 									order = 20,
 									name = L["Stealable"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs that mages can spellsteal."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectStealable")
 									end,
 									set = function(info, value)
@@ -12781,10 +12784,11 @@ MOD.OptionsTable = {
 									order = 30,
 									name = L["Magic"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include magic buffs but not those considered stealable (magic buffs can usually be removed with abilities like Purge)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectMagicBuffs")
 									end,
 									set = function(info, value)
@@ -12796,10 +12800,11 @@ MOD.OptionsTable = {
 									order = 35,
 									name = L["NPC"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs cast by an NPC (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectNPCBuffs")
 									end,
 									set = function(info, value)
@@ -12811,10 +12816,11 @@ MOD.OptionsTable = {
 									order = 40,
 									name = L["Vehicle"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs cast by a vehicle (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectVehicleBuffs")
 									end,
 									set = function(info, value)
@@ -12826,10 +12832,11 @@ MOD.OptionsTable = {
 									order = 42,
 									name = L["Boss"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs cast by boss."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectBossBuffs")
 									end,
 									set = function(info, value)
@@ -12841,10 +12848,11 @@ MOD.OptionsTable = {
 									order = 43,
 									name = L["Enrage"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include enrage buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectEnrageBuffs")
 									end,
 									set = function(info, value)
@@ -12856,10 +12864,11 @@ MOD.OptionsTable = {
 									order = 45,
 									name = L["Effect Timers"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs from effect timers triggered by a spell cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectEffectBuffs")
 									end,
 									set = function(info, value)
@@ -12871,10 +12880,11 @@ MOD.OptionsTable = {
 									order = 47,
 									name = L["Spell Alerts"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs from spell alerts."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectAlertBuffs")
 									end,
 									set = function(info, value)
@@ -12886,10 +12896,11 @@ MOD.OptionsTable = {
 									order = 50,
 									name = L["Weapon Buffs"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include weapon buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectWeaponBuffs")
 									end,
 									set = function(info, value)
@@ -12901,11 +12912,12 @@ MOD.OptionsTable = {
 									order = 55,
 									name = L["Tracking"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									hidden = MOD.isClassic,
 									desc = L["Include tracking buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectTracking")
 									end,
 									set = function(info, value)
@@ -12917,10 +12929,11 @@ MOD.OptionsTable = {
 									order = 56,
 									name = L["Resources"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs for resources (e.g., monk's Chi)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectResources")
 									end,
 									set = function(info, value)
@@ -12932,10 +12945,11 @@ MOD.OptionsTable = {
 									order = 57,
 									name = L["Mounts"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include mount buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectMountBuffs")
 									end,
 									set = function(info, value)
@@ -12947,10 +12961,11 @@ MOD.OptionsTable = {
 									order = 58,
 									name = L["Tabard"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs from equipped tabard (player only)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectTabardBuffs")
 									end,
 									set = function(info, value)
@@ -12962,10 +12977,11 @@ MOD.OptionsTable = {
 									order = 59,
 									name = L["Minions"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include timers for warlock minions (player only)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectMinionBuffs")
 									end,
 									set = function(info, value)
@@ -12977,10 +12993,11 @@ MOD.OptionsTable = {
 									order = 60,
 									name = L["Other"],
 									disabled = function(info)
-										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("detectBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Include buffs not selected by other types."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectOtherBuffs")
 									end,
 									set = function(info, value)
@@ -12990,23 +13007,24 @@ MOD.OptionsTable = {
 							},
 						},
 						ExcludeByType = {
-							type = "group",
-							order = 35,
-							name = L["Exclude By Type"],
-							inline = true,
-							width = "full",
-							disabled = function(info)
-								return not GetBarGroupField("detectBuffs")
-							end,
-							args = {
-								Enable = {
-									type = "toggle",
-									order = 10,
-									name = L["Enable"],
-									desc = L["Exclude buff types string"],
+								type = "group",
+								order = 35,
+								name = L["Exclude By Type"],
+								inline = true,
+								width = "full",
+								disabled = function(info)
+									return not GetBarGroupField("detectBuffs") or MOD.isModernUI
+								end,
+								args = {
+									Enable = {
+										type = "toggle",
+										order = 10,
+										name = L["Enable"],
+										desc = L["Exclude buff types string"],
 									get = function(info)
-										return GetBarGroupField("excludeBuffTypes")
-									end,
+											if MOD.isModernUI then return false end
+											return GetBarGroupField("excludeBuffTypes")
+										end,
 									set = function(info, v)
 										SetBarGroupField("excludeBuffTypes", v)
 									end,
@@ -13016,10 +13034,11 @@ MOD.OptionsTable = {
 									order = 15,
 									name = L["Castable"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs that the player can cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeCastable")
 									end,
 									set = function(info, value)
@@ -13031,10 +13050,11 @@ MOD.OptionsTable = {
 									order = 20,
 									name = L["Stealable"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs that mages can spellsteal."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeStealable")
 									end,
 									set = function(info, value)
@@ -13046,10 +13066,11 @@ MOD.OptionsTable = {
 									order = 30,
 									name = L["Magic"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude magic buffs except those considered stealable."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeMagicBuffs")
 									end,
 									set = function(info, value)
@@ -13061,10 +13082,11 @@ MOD.OptionsTable = {
 									order = 35,
 									name = L["NPC"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs cast by an NPC (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeNPCBuffs")
 									end,
 									set = function(info, value)
@@ -13076,10 +13098,11 @@ MOD.OptionsTable = {
 									order = 40,
 									name = L["Vehicle"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs cast by a vehicle (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeVehicleBuffs")
 									end,
 									set = function(info, value)
@@ -13091,10 +13114,11 @@ MOD.OptionsTable = {
 									order = 42,
 									name = L["Boss"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs cast by boss."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeBossBuffs")
 									end,
 									set = function(info, value)
@@ -13106,10 +13130,11 @@ MOD.OptionsTable = {
 									order = 43,
 									name = L["Enrage"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude enrage buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeEnrageBuffs")
 									end,
 									set = function(info, value)
@@ -13121,10 +13146,11 @@ MOD.OptionsTable = {
 									order = 45,
 									name = L["Effect Timers"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs from effect timers triggered by a spell cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeEffectBuffs")
 									end,
 									set = function(info, value)
@@ -13136,10 +13162,11 @@ MOD.OptionsTable = {
 									order = 47,
 									name = L["Spell Alerts"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs from spell alerts."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeAlertBuffs")
 									end,
 									set = function(info, value)
@@ -13151,10 +13178,11 @@ MOD.OptionsTable = {
 									order = 50,
 									name = L["Weapon Buffs"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude weapon buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeWeaponBuffs")
 									end,
 									set = function(info, value)
@@ -13166,11 +13194,12 @@ MOD.OptionsTable = {
 									order = 55,
 									name = L["Tracking"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									hidden = MOD.isClassic,
 									desc = L["Exclude tracking buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeTracking")
 									end,
 									set = function(info, value)
@@ -13182,10 +13211,11 @@ MOD.OptionsTable = {
 									order = 56,
 									name = L["Resources"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs for resources (e.g., monk's Chi)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeResources")
 									end,
 									set = function(info, value)
@@ -13197,10 +13227,11 @@ MOD.OptionsTable = {
 									order = 57,
 									name = L["Mounts"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude mount buffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeMountBuffs")
 									end,
 									set = function(info, value)
@@ -13212,10 +13243,11 @@ MOD.OptionsTable = {
 									order = 58,
 									name = L["Tabard"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs")
+										return not GetBarGroupField("excludeBuffTypes") or not GetBarGroupField("detectBuffs") or MOD.isModernUI
 									end,
 									desc = L["Exclude buffs from equipped tabard (player only)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeTabardBuffs")
 									end,
 									set = function(info, value)
@@ -13231,6 +13263,7 @@ MOD.OptionsTable = {
 									end,
 									desc = L["Exclude timers for warlock minions (player only)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeMinionBuffs")
 									end,
 									set = function(info, value)
@@ -13246,6 +13279,7 @@ MOD.OptionsTable = {
 									end,
 									desc = L["Exclude buffs not selected by other types."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeOtherBuffs")
 									end,
 									set = function(info, value)
@@ -14044,7 +14078,7 @@ MOD.OptionsTable = {
 							name = L["Exclude On"],
 							inline = true,
 							disabled = function(info)
-								return not GetBarGroupField("detectDebuffs")
+									return not GetBarGroupField("detectDebuffs") or MOD.isModernUI
 							end,
 							args = {
 								PlayerBuff = {
@@ -14106,7 +14140,7 @@ MOD.OptionsTable = {
 								return GetBarGroupField("detectAllDebuffs")
 							end,
 							disabled = function(info)
-								return not GetBarGroupField("detectDebuffs")
+									return not GetBarGroupField("detectDebuffs") or MOD.isModernUI
 							end,
 							args = {
 								MyBuff = {
@@ -14187,7 +14221,7 @@ MOD.OptionsTable = {
 									name = L["Other, Not Target"],
 									desc = L["If checked, only add bars for debuffs if cast by anyone other than player, pet or target."],
 									get = function(info)
-										return GetBarGroupField("detectDebuffsCastBy") == "nother"
+										return GetBarGroupField("detectDebuffsCastBy") == "nother" or MOD.isModernUI
 									end,
 									set = function(info, value)
 										SetBarGroupField("detectDebuffsCastBy", "nother")
@@ -14199,7 +14233,7 @@ MOD.OptionsTable = {
 									name = L["Anyone"],
 									desc = L["If checked, add bars for debuffs if cast by anyone, including player."],
 									get = function(info)
-										return GetBarGroupField("detectDebuffsCastBy") == "anyone"
+										return GetBarGroupField("detectDebuffsCastBy") == "anyone" or MOD.isModernUI
 									end,
 									set = function(info, value)
 										SetBarGroupField("detectDebuffsCastBy", "anyone")
@@ -14214,7 +14248,7 @@ MOD.OptionsTable = {
 							inline = true,
 							width = "full",
 							disabled = function(info)
-								return not GetBarGroupField("detectDebuffs")
+									return not GetBarGroupField("detectDebuffs") or MOD.isModernUI
 							end,
 							args = {
 								Enable = {
@@ -14223,8 +14257,9 @@ MOD.OptionsTable = {
 									name = L["Enable"],
 									desc = L["Include debuff types string"],
 									get = function(info)
-										return GetBarGroupField("filterDebuffTypes")
-									end,
+											if MOD.isModernUI then return false end
+											return GetBarGroupField("filterDebuffTypes")
+										end,
 									set = function(info, v)
 										SetBarGroupField("filterDebuffTypes", v)
 									end,
@@ -14234,10 +14269,11 @@ MOD.OptionsTable = {
 									order = 15,
 									name = L["Castable"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs that the player can cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectInflictable")
 									end,
 									set = function(info, value)
@@ -14249,10 +14285,11 @@ MOD.OptionsTable = {
 									order = 20,
 									name = L["Dispellable"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs that the player can dispel."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectDispellable")
 									end,
 									set = function(info, value)
@@ -14264,10 +14301,11 @@ MOD.OptionsTable = {
 									order = 25,
 									name = L["Effect Timers"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs from effect timers triggered by a spell cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectEffectDebuffs")
 									end,
 									set = function(info, value)
@@ -14279,10 +14317,11 @@ MOD.OptionsTable = {
 									order = 27,
 									name = L["Spell Alerts"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs from spell alerts."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectAlertDebuffs")
 									end,
 									set = function(info, value)
@@ -14294,10 +14333,11 @@ MOD.OptionsTable = {
 									order = 35,
 									name = L["Poison"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include poison debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectPoison")
 									end,
 									set = function(info, value)
@@ -14309,10 +14349,11 @@ MOD.OptionsTable = {
 									order = 40,
 									name = L["Curse"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include curse debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectCurse")
 									end,
 									set = function(info, value)
@@ -14324,10 +14365,11 @@ MOD.OptionsTable = {
 									order = 45,
 									name = L["Magic"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include magic debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectMagic")
 									end,
 									set = function(info, value)
@@ -14339,10 +14381,11 @@ MOD.OptionsTable = {
 									order = 50,
 									name = L["Disease"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include disease debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectDisease")
 									end,
 									set = function(info, value)
@@ -14354,10 +14397,11 @@ MOD.OptionsTable = {
 									order = 60,
 									name = L["NPC"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs cast by an NPC (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectNPCDebuffs")
 									end,
 									set = function(info, value)
@@ -14369,10 +14413,11 @@ MOD.OptionsTable = {
 									order = 65,
 									name = L["Vehicle"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs cast by a vehicle (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectVehicleDebuffs")
 									end,
 									set = function(info, value)
@@ -14384,10 +14429,11 @@ MOD.OptionsTable = {
 									order = 70,
 									name = L["Boss"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include debuffs cast by boss."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectBossDebuffs")
 									end,
 									set = function(info, value)
@@ -14399,10 +14445,11 @@ MOD.OptionsTable = {
 									order = 80,
 									name = L["Other"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Include other debuffs not selected with filter types."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("detectOtherDebuffs")
 									end,
 									set = function(info, value)
@@ -14418,7 +14465,7 @@ MOD.OptionsTable = {
 							inline = true,
 							width = "full",
 							disabled = function(info)
-								return not GetBarGroupField("detectDebuffs")
+									return not GetBarGroupField("detectDebuffs") or MOD.isModernUI
 							end,
 							args = {
 								Enable = {
@@ -14427,8 +14474,9 @@ MOD.OptionsTable = {
 									name = L["Enable"],
 									desc = L["Exclude debuff types string"],
 									get = function(info)
-										return GetBarGroupField("excludeDebuffTypes")
-									end,
+											if MOD.isModernUI then return false end
+											return GetBarGroupField("excludeDebuffTypes")
+										end,
 									set = function(info, v)
 										SetBarGroupField("excludeDebuffTypes", v)
 									end,
@@ -14438,10 +14486,11 @@ MOD.OptionsTable = {
 									order = 15,
 									name = L["Castable"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs that the player can cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeInflictable")
 									end,
 									set = function(info, value)
@@ -14453,10 +14502,11 @@ MOD.OptionsTable = {
 									order = 20,
 									name = L["Dispellable"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs that the player can dispel."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeDispellable")
 									end,
 									set = function(info, value)
@@ -14468,10 +14518,11 @@ MOD.OptionsTable = {
 									order = 25,
 									name = L["Effect Timers"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs from effect timers triggered by a spell cast."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeEffectDebuffs")
 									end,
 									set = function(info, value)
@@ -14483,10 +14534,11 @@ MOD.OptionsTable = {
 									order = 27,
 									name = L["Spell Alerts"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs from spell alerts."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeAlertDebuffs")
 									end,
 									set = function(info, value)
@@ -14498,10 +14550,11 @@ MOD.OptionsTable = {
 									order = 35,
 									name = L["Poison"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude poison debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludePoison")
 									end,
 									set = function(info, value)
@@ -14513,10 +14566,11 @@ MOD.OptionsTable = {
 									order = 40,
 									name = L["Curse"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude curse debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeCurse")
 									end,
 									set = function(info, value)
@@ -14528,10 +14582,11 @@ MOD.OptionsTable = {
 									order = 45,
 									name = L["Magic"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude magic debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeMagic")
 									end,
 									set = function(info, value)
@@ -14543,10 +14598,11 @@ MOD.OptionsTable = {
 									order = 50,
 									name = L["Disease"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude disease debuffs."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeDisease")
 									end,
 									set = function(info, value)
@@ -14558,10 +14614,11 @@ MOD.OptionsTable = {
 									order = 60,
 									name = L["NPC"],
 									disabled = function(info)
-										return not GetBarGroupField("excludeDebuffTypes")
+										return not GetBarGroupField("excludeDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs cast by an NPC (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeNPCDebuffs")
 									end,
 									set = function(info, value)
@@ -14573,10 +14630,11 @@ MOD.OptionsTable = {
 									order = 65,
 									name = L["Vehicle"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs cast by a vehicle (note: only valid while caster is selected, such as when checking target of target)."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeVehicleDebuffs")
 									end,
 									set = function(info, value)
@@ -14588,10 +14646,11 @@ MOD.OptionsTable = {
 									order = 70,
 									name = L["Boss"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude debuffs cast by boss."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeBossDebuffs")
 									end,
 									set = function(info, value)
@@ -14603,10 +14662,11 @@ MOD.OptionsTable = {
 									order = 80,
 									name = L["Other"],
 									disabled = function(info)
-										return not GetBarGroupField("filterDebuffTypes")
+										return not GetBarGroupField("filterDebuffTypes") or MOD.isModernUI
 									end,
 									desc = L["Exclude other debuffs not selected with filter types."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("excludeOtherDebuffs")
 									end,
 									set = function(info, value)
@@ -14622,7 +14682,7 @@ MOD.OptionsTable = {
 							inline = true,
 							width = "full",
 							disabled = function(info)
-								return not GetBarGroupField("detectDebuffs")
+								return not GetBarGroupField("detectDebuffs") or MOD.isModernUI
 							end,
 							args = {
 								BlackList = {
@@ -14631,6 +14691,7 @@ MOD.OptionsTable = {
 									name = L["Black List"],
 									desc = L["If checked, don't display any debuffs that are in the filter list."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("filterDebuff")
 									end,
 									set = function(info, v)
@@ -14646,6 +14707,7 @@ MOD.OptionsTable = {
 									name = L["White List"],
 									desc = L["If checked, only display debuffs that are in the filter list."],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("showDebuff")
 									end,
 									set = function(info, v)
@@ -14892,7 +14954,7 @@ MOD.OptionsTable = {
 									name = L["Enter Debuff"],
 									desc = L["Enter a spell name (or numeric identifier, optionally preceded by # for a specific spell id) for a debuff to be added to the filter list."],
 									disabled = function(info)
-										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff"))
+										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff")) or MOD.isModernUI
 									end,
 									get = function(info)
 										return nil
@@ -14907,9 +14969,10 @@ MOD.OptionsTable = {
 									order = 60,
 									name = L["Filter List"],
 									disabled = function(info)
-										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff"))
+										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff")) or MOD.isModernUI
 									end,
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("filterDebuffSelection")
 									end,
 									set = function(info, value)
@@ -14926,7 +14989,7 @@ MOD.OptionsTable = {
 									name = L["Delete"],
 									width = "half",
 									disabled = function(info)
-										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff"))
+										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff")) or MOD.isModernUI
 									end,
 									desc = L["Delete the selected debuff from the filter list."],
 									func = function(info)
@@ -14940,7 +15003,7 @@ MOD.OptionsTable = {
 									width = "half",
 									desc = L["Reset the debuff filter list."],
 									disabled = function(info)
-										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff"))
+										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff")) or MOD.isModernUI
 									end,
 									confirm = function(info)
 										return L["RESET\nAre you sure you want to reset the debuff filter list?"]
@@ -14958,6 +15021,7 @@ MOD.OptionsTable = {
 										return not GetBarGroupField("detectDebuffs") or not (GetBarGroupField("filterDebuff") or GetBarGroupField("showDebuff"))
 									end,
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("filterDebuffLink")
 									end,
 									set = function(info, value)
@@ -14982,6 +15046,7 @@ MOD.OptionsTable = {
 									name = L["Enable"],
 									desc = L["Filter debuff bar group string"],
 									get = function(info)
+										if MOD.isModernUI then return false end
 										return GetBarGroupField("filterDebuffBars")
 									end,
 									set = function(info, v)
@@ -19634,7 +19699,7 @@ MOD.OptionsTable = {
 					order = 50,
 					name = L["Timer Options"],
 					disabled = function(info)
-						return InMode("Bar")
+							return InMode("Bar") or MOD.isModernUI
 					end,
 					hidden = function(info)
 						return NoBarGroup()
@@ -20092,6 +20157,7 @@ MOD.OptionsTable = {
 			name = L["Conditions"],
 			childGroups = "tab",
 			disabled = function(info)
+			    if MOD.isModernUI then return true end
 				return InMode("BG")
 			end,
 			args = {
@@ -27590,6 +27656,7 @@ MOD.OptionsTable = {
 			order = 40,
 			name = L["In-Combat Bar"],
 			disabled = function(info)
+			    if MOD.isModernUI then return true end
 				return InMode()
 			end,
 			args = {
