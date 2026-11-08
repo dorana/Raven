@@ -16,6 +16,12 @@ MOD.anchors = {}
 MOD.dummyFrames = {}
 MOD.isMoving = false
 
+-- Safe wrapper for Hide() — protected frames cannot be hidden during combat,
+-- so we swallow the error rather than letting it propagate.
+local function safeHide(frame)
+    if frame and frame.Hide then pcall(frame.Hide, frame) end
+end
+
 -- Preset files (DeathKnight.lua etc.) are not in the Modern TOC — initialize their tables
 -- to empty so Profile.lua:InitializeProfile() can iterate them without errors.
 MOD.defaultColors     = MOD.defaultColors     or {}
@@ -1002,11 +1008,11 @@ function MOD:OnEnable()
     end)
     if BuffFrame then
         BuffFrame:SetShown(false)
-        BuffFrame:HookScript("OnShow", function(f) f:Hide() end)
+        BuffFrame:HookScript("OnShow", function(f) safeHide(f) end)
     end
     if DebuffFrame then
         DebuffFrame:SetShown(false)
-        DebuffFrame:HookScript("OnShow", function(f) f:Hide() end)
+        DebuffFrame:HookScript("OnShow", function(f) safeHide(f) end)
     end
 end
 
@@ -1072,7 +1078,7 @@ function MOD:OnProfileChanged(event, db, newProfile)
 
     for name, container in pairs(self.containers) do
         if container then
-            container:Hide()
+            safeHide(container)
             container:ClearAllPoints()
             if container.ClearAuraGroups then
                 pcall(container.ClearAuraGroups, container)
@@ -1083,14 +1089,14 @@ function MOD:OnProfileChanged(event, db, newProfile)
                 pcall(container.ClearItemEnchantments, container)
             end
             for _, child in ipairs({ container:GetChildren() }) do
-                if child.Hide then child:Hide() end
+                if child.Hide then pcall(child.Hide, child) end
             end
         end
     end
 
     for name, anchor in pairs(self.anchors) do
         if anchor then
-            anchor:Hide()
+            safeHide(anchor)
             anchor:ClearAllPoints()
         end
     end
@@ -1209,13 +1215,13 @@ function MOD:ReleaseBarGroup(bp)
         local name = bp.name
         if self.containers and self.containers[name] then
             local container = self.containers[name]
-            container:Hide()
+            safeHide(container)
             container:ClearAllPoints()
             self.containers[name] = nil
         end
         if self.anchors and self.anchors[name] then
             local anchor = self.anchors[name]
-            anchor:Hide()
+            safeHide(anchor)
             anchor:ClearAllPoints()
             self.anchors[name] = nil
         end
@@ -1326,7 +1332,7 @@ end
 function MOD:RecreateContainer(name)
     local oldContainer = self.containers[name]
     if oldContainer then
-        oldContainer:Hide()
+        safeHide(oldContainer)
         oldContainer:ClearAllPoints()
         if oldContainer.ClearAuraGroups then
             pcall(oldContainer.ClearAuraGroups, oldContainer)
@@ -1337,7 +1343,7 @@ function MOD:RecreateContainer(name)
             pcall(oldContainer.ClearItemEnchantments, oldContainer)
         end
         for _, child in ipairs({ oldContainer:GetChildren() }) do
-            if child.Hide then child:Hide() end
+            if child.Hide then pcall(child.Hide, child) end
         end
     end
     local container = self:CreateAuraContainer(name)
@@ -2518,11 +2524,11 @@ function MOD:UpdateContainers(groupName)
             local bg       = self.db.profile.BarGroups[name]
             local settings = bg and type(bg) == "table" and buildGroupSettings(bg) or nil
             if not settings or not settings.enabled then
-                c:Hide()
+                safeHide(c)
                 c:ClearAllPoints()
                 self:HideDummyAuras(name)
                 if self.anchors[name] then
-                    self.anchors[name]:Hide()
+                    safeHide(self.anchors[name])
                 end
             end
         end
@@ -2652,7 +2658,7 @@ function MOD:UpdateContainers(groupName)
                 if bg.locked == false then
                     anchor:Show()
                 else
-                    anchor:Hide()
+                    safeHide(anchor)
                 end
             end
         end
