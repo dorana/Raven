@@ -168,10 +168,26 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
     local filterType = (currentSettings and currentSettings.filter) or "HELPFUL"
     local isMiniBar = self.isMiniBar or (auraButton and auraButton.MiniBar == self)
 
-    if filterType == "HARMFUL" then
+    local color = currentSettings and (filterType == "HARMFUL" and currentSettings.debuffColor or currentSettings.buffColor)
+    if color then
+        self:SetStatusBarColor(color.r, color.g, color.b)
+    elseif filterType == "HARMFUL" then
         self:SetStatusBarColor(0.8, 0.2, 0.2)
     else
         self:SetStatusBarColor(0.25, 0.55, 0.95)
+    end
+
+    if filterType == "HARMFUL" and currentSettings and currentSettings.dispelColorCurve
+        and C_UnitAuras and C_UnitAuras.GetAuraDispelTypeColor then
+        pcall(function()
+            local container = auraButton:GetParent()
+            local unit = (container and container.unit) or auraButton.unit or currentSettings.unit or "player"
+            local id = auraButton.auraInstanceID or (auraButton.auraData and auraButton.auraData.auraInstanceID)
+            if id then
+                local dispelColor = C_UnitAuras.GetAuraDispelTypeColor(unit, id, currentSettings.dispelColorCurve)
+                self:SetStatusBarColor(dispelColor:GetRGB())
+            end
+        end)
     end
 
     -- Populate RavenNameText every tick so it works regardless of which hook path fired.
@@ -417,6 +433,29 @@ local function buildGroupSettings(bg)
     settings.detectDebuffs          = (bg.detectDebuffs == true)
     settings.detectBuffs            = (bg.detectBuffs == true)
     settings.showWeaponEnchantments = (bg.showWeaponEnchantments == true)
+
+    local defaults = MOD.db and MOD.db.global or {}
+    local function standardColor(name)
+        return (not bg.useDefaultColors and bg[string.lower(name) .. "Color"]) or defaults["Default" .. name .. "Color"]
+    end
+    settings.buffColor = standardColor("Buff")
+    settings.debuffColor = standardColor("Debuff")
+    if settings.debuffColor and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor
+        and Enum and Enum.LuaCurveType then
+        local ok, curve = pcall(function()
+            local result = C_CurveUtil.CreateColorCurve()
+            result:SetType(Enum.LuaCurveType.Step)
+            local colors = { settings.debuffColor, standardColor("Magic"), standardColor("Curse"),
+                standardColor("Disease"), standardColor("Poison") }
+            for id = 0, 4 do
+                local c = colors[id + 1] or settings.debuffColor
+                result:AddPoint(id, CreateColor(c.r, c.g, c.b, 1))
+            end
+            result:AddPoint(5, CreateColor(settings.debuffColor.r, settings.debuffColor.g, settings.debuffColor.b, 1))
+            return result
+        end)
+        if ok then settings.dispelColorCurve = curve end
+    end
 
     -- showAsBars / showMiniBar based on Raven configurations:
     -- Raven configurations 1-8 are bar-style; 9+ are icon-only
