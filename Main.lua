@@ -18,7 +18,7 @@ MOD.isWrath    = LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_WRATH_OF_THE_LICH_KI
 MOD.isCata     = LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_CATACLYSM
 MOD.isMists    = LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_MISTS_OF_PANDARIA
 MOD.isClassic  = MOD.isWrath or MOD.isVanilla or MOD.isCata or MOD.isMists or MOD.isTBC
-MOD.isModernUI = LE_EXPANSION_LEVEL_CURRENT >= LE_EXPANSION_DRAGONFLIGHT
+MOD.isModernUI = nil
 
 function MOD.ExpansionIsOrAbove(exp)
 	if exp == nil then return false end
@@ -323,6 +323,7 @@ MOD.BarGroupTemplate = { -- default bar group settings
 	showNotBlizz = true,
 	detectBuffs = false,
 	detectDebuffs = false,
+	showWeaponEnchantments = false,
 	detectAllBuffs = false,
 	detectAllDebuffs = false,
 	filterDebuffTypes = false,

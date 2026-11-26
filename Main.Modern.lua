@@ -15,6 +15,8 @@ MOD.containers = {}
 MOD.anchors = {}
 MOD.dummyFrames = {}
 MOD.isMoving = false
+MOD.isModernUI = true
+MOD.isVanilla = false
 
 -- Safe wrapper for Hide() — protected frames cannot be hidden during combat,
 -- so we swallow the error rather than letting it propagate.
@@ -233,22 +235,22 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
     -- Spark: anchor to the fill texture's leading edge — WoW tracks it automatically.
     -- Skip on mini-bars (too small to be useful).
     local spark = self.Spark
-    if spark and not isMiniBar then
-        local fillTex = self:GetStatusBarTexture()
-        local min, max = self:GetMinMaxValues()
-        local val      = self:GetValue()
-        local range    = max - min
-        local frac     = (range > 0) and ((val - min) / range) or 0
-        if fillTex and frac > 0.002 and frac < 0.998 then
-            local barH = self:GetHeight() or 20
-            spark:SetSize(16, barH * 2)
-            spark:ClearAllPoints()
-            spark:SetPoint("CENTER", fillTex, "RIGHT", 0, 0)
-            spark:Show()
-        else
-            spark:Hide()
-        end
-    end
+    --if spark and not isMiniBar then
+    --    local fillTex = self:GetStatusBarTexture()
+    --    local min, max = self:GetMinMaxValues()
+    --    local val      = self:GetValue()
+    --    local range    = max - min
+    --    local frac     = (range > 0) and ((val - min) / range) or 0
+    --    if fillTex and frac > 0.002 and frac < 0.998 then
+    --        local barH = self:GetHeight() or 20
+    --        spark:SetSize(16, barH * 2)
+    --        spark:ClearAllPoints()
+    --        spark:SetPoint("CENTER", fillTex, "RIGHT", 0, 0)
+    --        spark:Show()
+    --    else
+    --        spark:Hide()
+    --    end
+    --end
 end
 
 RavenModernAuraButtonMixin = {}
@@ -412,8 +414,9 @@ local function buildGroupSettings(bg)
         settings.filter = "HELPFUL"
     end
 
-    settings.detectDebuffs = (bg.detectDebuffs == true)
-    settings.detectBuffs = (bg.detectBuffs == true)
+    settings.detectDebuffs          = (bg.detectDebuffs == true)
+    settings.detectBuffs            = (bg.detectBuffs == true)
+    settings.showWeaponEnchantments = (bg.showWeaponEnchantments == true)
 
     -- showAsBars / showMiniBar based on Raven configurations:
     -- Raven configurations 1-8 are bar-style; 9+ are icon-only
@@ -2419,6 +2422,16 @@ function MOD:ConfigureContainerButtons(container, settings)
         pcall(container.UpdateAuraGroup, container, container.groupName, settings.filter, options)
     end
 
+    -- Weapon enchantment slots (Modern only, controlled by showWeaponEnchantments flag)
+    if settings.showWeaponEnchantments and container.AddItemEnchantment then
+        for slot = 0, 2 do
+            pcall(container.AddItemEnchantment, container, slot, itemOptions)
+        end
+        if container.SetItemEnchantmentLayout then
+            pcall(container.SetItemEnchantmentLayout, container, layout)
+        end
+    end
+
     if settings.customAuras and #settings.customAuras > 0 then
         local addedSlots = {}
         for _, ca in ipairs(settings.customAuras) do
@@ -2504,16 +2517,16 @@ function MOD:ConfigureContainerButtons(container, settings)
     else
         -- Auto bar group: one AuraGroup per filter type needed.
         local groupsToAdd
-        if settings.detectBuffs and settings.detectDebuffs then
-            groupsToAdd = {
-                { key = container.groupName .. "_HELPFUL", filter = "HELPFUL" },
-                { key = container.groupName .. "_HARMFUL", filter = "HARMFUL" },
-            }
-        else
-            groupsToAdd = {
-                { key = container.groupName, filter = settings.filter },
-            }
-        end
+                if settings.detectBuffs and settings.detectDebuffs then
+                    groupsToAdd = {
+                        { key = container.groupName .. "_HELPFUL", filter = "HELPFUL" },
+                        { key = container.groupName .. "_HARMFUL", filter = "HARMFUL" },
+                    }
+                else
+                    groupsToAdd = {
+                        { key = container.groupName, filter = settings.filter },
+                    }
+                end
 
         for _, entry in ipairs(groupsToAdd) do
             container:AddAuraGroup(entry.key, entry.filter, options)
@@ -2547,6 +2560,10 @@ end
 
 function MOD:UpdateContainers(groupName)
     if not self.db or not self.db.profile or not self.db.profile.BarGroups or type(self.db.profile.BarGroups) ~= "table" then
+        return
+    end
+    if self.db.profile.enabled == false then
+        self:ApplyEnabledState()
         return
     end
 

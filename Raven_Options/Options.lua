@@ -5492,6 +5492,9 @@ MOD.OptionsTable = {
 					name = L["Tukui/ElvUI"],
 					inline = true,
 					hidden = function(info)
+					    if MOD.isModernUI then
+					        return true
+					    end
 						return not Raven.frame.SetTemplate
 					end, -- check if Tukui frame API installed
 					args = {
@@ -5620,13 +5623,16 @@ MOD.OptionsTable = {
 					order = 70,
 					name = L["Skin Options"],
 					inline = true,
+                    hidden = function(info)
+                        return MOD.isModernUI
+                    end,
 					args = {
 						Border = {
 							type = "toggle",
 							order = 10,
 							name = L["Hide Custom Border"],
 							disabled = function(info)
-								return (MOD.MSQ and MOD.db.global.ButtonFacadeIcons) or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
+								return MOD.isModernUI or (MOD.MSQ and MOD.db.global.ButtonFacadeIcons) or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
 							end,
 							desc = L["By default, icons are displayed with a custom border and can be informatively colored using settings in the bar group Appearance tab. If this option is checked then custom borders are hidden."],
 							get = function(info)
@@ -5642,7 +5648,7 @@ MOD.OptionsTable = {
 							order = 20,
 							name = L["Trim Icon Texture"],
 							disabled = function(info)
-								return (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
+								return MOD.isModernUI or (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
 									or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
 									or not MOD.db.global.HideBorder
 							end,
@@ -5660,7 +5666,7 @@ MOD.OptionsTable = {
 							order = 30,
 							name = L["Pixel Perfect"],
 							disabled = function(info)
-								return (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin)
+								return MOD.isModernUI or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin)
 							end,
 							desc = L["If checked, icons and bars will be adjusted for pixel perfect size and position (requires /reload)."],
 							get = function(info)
@@ -5676,7 +5682,7 @@ MOD.OptionsTable = {
 							order = 32,
 							name = L["Pixel Icon Border"],
 							disabled = function(info)
-								return (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
+								return MOD.isModernUI or (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
 									or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
 									or not MOD.db.global.PixelPerfect
 									or not MOD.db.global.HideBorder
@@ -5697,7 +5703,7 @@ MOD.OptionsTable = {
 							name = L["Rectangular Icons"],
 							desc = L["If checked, allow rectangular icons in icon-oriented configurations, using bar width to set icon's width (requires /reload)."],
 							get = function(info)
-								return MOD.db.global.RectIcons
+								return MOD.isModernUI or MOD.db.global.RectIcons
 							end,
 							set = function(info, value)
 								MOD.db.global.RectIcons = value
@@ -5709,7 +5715,7 @@ MOD.OptionsTable = {
 							order = 41,
 							name = L["Zoom Icons"],
 							disabled = function(info)
-								return not MOD.db.global.RectIcons
+								return MOD.isModernUI or not MOD.db.global.RectIcons
 							end,
 							desc = L["If checked, rectangular icons are zoomed, rather than stretched (requires /reload)."],
 							get = function(info)
@@ -5726,7 +5732,7 @@ MOD.OptionsTable = {
 							name = L["Icon Clock Edge"],
 							desc = L["If checked, icon clock overlays will be displayed with an edge (requires /reload)."],
 							get = function(info)
-								return MOD.db.global.IconClockEdge
+								return MOD.isModernUI or MOD.db.global.IconClockEdge
 							end,
 							set = function(info, value)
 								MOD.db.global.IconClockEdge = value
@@ -5740,7 +5746,7 @@ MOD.OptionsTable = {
 							hasAlpha = false,
 							width = "half",
 							disabled = function(info)
-								return (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
+								return MOD.isModernUI or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
 							end,
 							desc = L["Set default color for icon borders (displayed if None selected in Bar Color Scheme for Icon Border)."],
 							get = function(info)
@@ -5763,7 +5769,7 @@ MOD.OptionsTable = {
 							hasAlpha = true,
 							width = "half",
 							disabled = function(info)
-								return (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
+								return MOD.isModernUI or (MOD.MSQ and MOD.db.global.ButtonFacadeIcons)
 									or (Raven.frame.SetTemplate and MOD.db.global.TukuiSkin and MOD.db.global.TukuiIcon)
 									or not MOD.db.global.PixelPerfect
 									or not MOD.db.global.HideBorder
@@ -5790,6 +5796,9 @@ MOD.OptionsTable = {
 					order = 75,
 					name = L["Overlay Options"],
 					inline = true,
+                    hidden = function(info)
+                        return MOD.isModernUI
+                    end,
 					args = {
 						LineCount = {
 							type = "range",
@@ -6019,6 +6028,9 @@ MOD.OptionsTable = {
 					order = 85,
 					name = L["Optional Units For Auto Groups"],
 					inline = true,
+                    hidden = function(info)
+                        return MOD.isModernUI
+                    end,
 					args = {
 						PartyUnits = {
 							type = "toggle",
@@ -6066,6 +6078,9 @@ MOD.OptionsTable = {
 					order = 90,
 					name = L["Graphics Performance"],
 					inline = true,
+                    hidden = function(info)
+                        return MOD.isModernUI
+                    end,
 					args = {
 						UpdateRate = {
 							type = "range",
@@ -12205,6 +12220,22 @@ MOD.OptionsTable = {
 										SetBarGroupField("includeTotems", value)
 									end,
 								},
+									ShowWeaponEnchantments = {
+										type = "toggle",
+										order = 15,
+										name = L["Show Weapon Enchants"],
+										hidden = function(info)
+											return not MOD.isModernUI
+										end,
+										desc = L["If checked, show active temporary weapon enchantments in this bar group."],
+										get = function(info)
+											return GetBarGroupField("showWeaponEnchantments")
+										end,
+										set = function(info, value)
+											SetBarGroupField("showWeaponEnchantments", value)
+											MOD:UpdateBarGroup(GetBarGroupEntry())
+										end,
+									},
 							},
 						},
 						MonitorUnitGroup = {
