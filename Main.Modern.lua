@@ -1444,6 +1444,25 @@ end
 -- Button / bar configuration
 -- ---------------------------------------------------------------------------
 
+local function ConfigureBarTextures(bar, settings)
+    local media = LibStub("LibSharedMedia-3.0", true)
+    local barTexture = (media and settings and settings.texture and media:Fetch("statusbar", settings.texture)) or "Interface\\TargetingFrame\\UI-StatusBar"
+    local bgTexture = (media and settings and settings.bgtexture and media:Fetch("statusbar", settings.bgtexture)) or barTexture
+
+    bar:SetStatusBarTexture(barTexture)
+    local barTex = bar:GetStatusBarTexture()
+    if barTex then
+        barTex:SetHorizTile(false)
+    end
+    if not bar.bg then
+        local bg = bar:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(bar)
+        bar.bg = bg
+    end
+    bar.bg:SetTexture(bgTexture)
+    bar.bg:SetVertexColor(0, 0, 0, 0.5)
+end
+
 function MOD:ConfigureAuraBar(auraButton, settings)
     if not auraButton or auraButton.__ravenConfiguring then return end
     auraButton.__ravenConfiguring = true
@@ -1539,22 +1558,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end)
     end
     bar.settings = settings
-    local media = LibStub("LibSharedMedia-3.0", true)
-    local barTexture = (media and settings and settings.texture and media:Fetch("statusbar", settings.texture)) or "Interface\\TargetingFrame\\UI-StatusBar"
-    local bgTexture  = (media and settings and settings.bgtexture and media:Fetch("statusbar", settings.bgtexture)) or barTexture
-
-    bar:SetStatusBarTexture(barTexture)
-    local barTex = bar:GetStatusBarTexture()
-    if barTex then
-        barTex:SetHorizTile(false)
-    end
-    if not bar.bg then
-        local bg = bar:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints(bar)
-        bar.bg = bg
-    end
-    bar.bg:SetTexture(bgTexture)
-    bar.bg:SetVertexColor(0, 0, 0, 0.5)
+    ConfigureBarTextures(bar, settings)
 
     if not cd.__ravenHooked then
         cd.__ravenHooked = true
@@ -2229,6 +2233,7 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
         local mb = auraButton.MiniBar
         mb.settings = settings
         mb.isMiniBar = true
+        ConfigureBarTextures(mb, settings)
         mb:ClearAllPoints()
         mb:SetSize(size, miniBarH)
         if miniBarPos == "ABOVE" then
