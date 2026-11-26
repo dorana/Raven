@@ -168,16 +168,18 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
     local filterType = (currentSettings and currentSettings.filter) or "HELPFUL"
     local isMiniBar = self.isMiniBar or (auraButton and auraButton.MiniBar == self)
 
-    local color = currentSettings and (filterType == "HARMFUL" and currentSettings.debuffColor or currentSettings.buffColor)
-    if color then
-        self:SetStatusBarColor(color.r, color.g, color.b)
-    elseif filterType == "HARMFUL" then
-        self:SetStatusBarColor(0.8, 0.2, 0.2)
-    else
-        self:SetStatusBarColor(0.25, 0.55, 0.95)
+    if not self.__ravenDispelTexture then
+        local color = currentSettings and (filterType == "HARMFUL" and currentSettings.debuffColor or currentSettings.buffColor)
+        if color then
+            self:SetStatusBarColor(color.r, color.g, color.b)
+        elseif filterType == "HARMFUL" then
+            self:SetStatusBarColor(0.8, 0.2, 0.2)
+        else
+            self:SetStatusBarColor(0.25, 0.55, 0.95)
+        end
     end
 
-    if filterType == "HARMFUL" and currentSettings and currentSettings.dispelColorCurve
+    if not self.__ravenDispelTexture and filterType == "HARMFUL" and currentSettings and currentSettings.dispelColorCurve
         and C_UnitAuras and C_UnitAuras.GetAuraDispelTypeColor then
         pcall(function()
             local container = auraButton:GetParent()
@@ -440,6 +442,19 @@ local function buildGroupSettings(bg)
     end
     settings.buffColor = standardColor("Buff")
     settings.debuffColor = standardColor("Debuff")
+    if settings.buffColor and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor
+        and Enum and Enum.LuaCurveType then
+        local ok, curve = pcall(function()
+            local result = C_CurveUtil.CreateColorCurve()
+            result:SetType(Enum.LuaCurveType.Step)
+            local c = settings.buffColor
+            for id = 0, 5 do
+                result:AddPoint(id, CreateColor(c.r, c.g, c.b, 1))
+            end
+            return result
+        end)
+        if ok then settings.buffColorCurve = curve end
+    end
     if settings.debuffColor and C_CurveUtil and C_CurveUtil.CreateColorCurve and CreateColor
         and Enum and Enum.LuaCurveType then
         local ok, curve = pcall(function()
@@ -1445,6 +1460,11 @@ end
 -- ---------------------------------------------------------------------------
 
 local function ConfigureBarTextures(bar, settings)
+    local button = bar:GetParent()
+    if bar.__ravenDispelTexture and button.RemoveDispelTypeTexture then
+        button:RemoveDispelTypeTexture(bar.__ravenDispelTexture)
+        bar.__ravenDispelTexture = nil
+    end
     local media = LibStub("LibSharedMedia-3.0", true)
     local barTexture = (media and settings and settings.texture and media:Fetch("statusbar", settings.texture)) or "Interface\\TargetingFrame\\UI-StatusBar"
     local bgTexture = (media and settings and settings.bgtexture and media:Fetch("statusbar", settings.bgtexture)) or barTexture
@@ -1461,6 +1481,29 @@ local function ConfigureBarTextures(bar, settings)
     end
     bar.bg:SetTexture(bgTexture)
     bar.bg:SetVertexColor(0, 0, 0, 0.5)
+
+    local isHarmful = settings and settings.filter == "HARMFUL"
+    local colorCurve
+    if settings then
+        if isHarmful then colorCurve = settings.dispelColorCurve
+        else colorCurve = settings.buffColorCurve end
+    end
+    if settings and settings.isItemEnchantment and settings.buffColor then
+        local color = settings.buffColor
+        bar:SetStatusBarColor(color.r, color.g, color.b)
+    end
+    if barTex and colorCurve and not settings.isItemEnchantment
+        and button.AddDispelTypeTexture and button.RemoveDispelTypeTexture
+        and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle then
+        bar:SetStatusBarColor(1, 1, 1)
+        local ok = pcall(button.AddDispelTypeTexture, button, barTex, {
+            showAlways = not isHarmful,
+            showWithoutDispelType = true,
+            style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+            customDispelColorCurve = colorCurve,
+        })
+        if ok then bar.__ravenDispelTexture = barTex end
+    end
 end
 
 function MOD:ConfigureAuraBar(auraButton, settings)
@@ -2382,16 +2425,25 @@ function MOD:ConfigureContainerButtons(container, settings)
     local elemWidth   = isBar and (settings.barWidth  or 160) or iconSize
     local elemHeight  = isBar and (settings.barHeight or 20)  or (iconSize + (settings.showMiniBar and (miniBarH + miniBarGap) or 0))
 
-    local function MyAuraButtonInitializer(auraButton)
+    local function ConfigureGroupButton(auraButton, buttonSettings)
         if isBar then
-            MOD:ConfigureAuraBar(auraButton, settings)
+            MOD:ConfigureAuraBar(auraButton, buttonSettings)
         else
-            MOD:ConfigureAuraButton(auraButton, settings)
+            MOD:ConfigureAuraButton(auraButton, buttonSettings)
         end
         if auraButton.SetCancelAuraButtons then
             auraButton:SetCancelAuraButtons("RightButtonUp")
         end
     end
+
+    local function GroupInitializer(filter, isItemEnchantment)
+        local buttonSettings = setmetatable({ filter = filter, isItemEnchantment = isItemEnchantment or false }, { __index = settings })
+        return function(auraButton)
+            ConfigureGroupButton(auraButton, buttonSettings)
+        end
+    end
+
+    local MyAuraButtonInitializer = GroupInitializer("HELPFUL", true)
 
     local layout = {
         elementWidth     = elemWidth,
@@ -2448,7 +2500,7 @@ function MOD:ConfigureContainerButtons(container, settings)
         sortDirection   = sortDirectionVal,
         sortType        = rawSortMethod,
         sortOrder       = rawSortDirection,
-        initializeFrame = MyAuraButtonInitializer,
+        initializeFrame = GroupInitializer(settings.filter),
         layout          = layout,
         candidateFilters = candidateFilters,
     }
@@ -2546,7 +2598,7 @@ function MOD:ConfigureContainerButtons(container, settings)
                 sortDirection    = sortDirectionVal,
                 sortType         = rawSortMethod,
                 sortOrder        = rawSortDirection,
-                initializeFrame  = MyAuraButtonInitializer,
+                initializeFrame  = GroupInitializer(entry.filter),
                 layout           = layout,
                 candidateFilters = { includeSpellIDs = entry.ids },
             }
@@ -2573,7 +2625,10 @@ function MOD:ConfigureContainerButtons(container, settings)
                 end
 
         for _, entry in ipairs(groupsToAdd) do
-            container:AddAuraGroup(entry.key, entry.filter, options)
+            local groupOptions = {}
+            for key, value in pairs(options) do groupOptions[key] = value end
+            groupOptions.initializeFrame = GroupInitializer(entry.filter)
+            container:AddAuraGroup(entry.key, entry.filter, groupOptions)
             if container.SetAuraGroupLayout then
                 pcall(container.SetAuraGroupLayout, container, entry.key, layout)
             end
@@ -2591,9 +2646,9 @@ function MOD:ConfigureContainerButtons(container, settings)
 
     for _, child in ipairs({ container:GetChildren() }) do
         if isBar then
-            MOD:ConfigureAuraBar(child, settings)
+            MOD:ConfigureAuraBar(child, child.__ravenSettings or settings)
         else
-            MOD:ConfigureAuraButton(child, settings)
+            MOD:ConfigureAuraButton(child, child.__ravenSettings or settings)
         end
     end
 end
