@@ -2876,6 +2876,7 @@ function MOD:GetOrCreateAnchor(name)
 
     anchor:SetSize(40, 40)
     anchor:SetFrameStrata("HIGH")
+    anchor:SetAlpha(0.5)
     anchor:SetClampedToScreen(true)
     anchor:EnableMouse(true)
     anchor:SetMovable(true)
