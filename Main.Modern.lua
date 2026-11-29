@@ -750,13 +750,15 @@ function MOD:SafeRenderDummy(dummyButton, auraData, settings)
         if dummyButton.Icon and icon then
             dummyButton.Icon:SetTexture(icon)
             local iconPos = settings and settings.showAsBars and string.upper(settings.barIconPosition or "LEFT")
-            if iconPos ~= "NONE" then
+            if iconPos ~= "NONE" and not (settings and settings.showAsBars and settings.showIcon == false) then
                 dummyButton.Icon:Show()
+            else
+                dummyButton.Icon:Hide()
             end
         end
 
         if dummyButton.CountText then
-            if type(count) == "number" and count > 1 then
+            if type(count) == "number" and count > 1 and not (settings and settings.showAsBars and (settings.showIcon == false or settings.barIconPosition == "NONE")) then
                 dummyButton.CountText:SetText(tostring(count))
                 dummyButton.CountText:Show()
             else
@@ -1592,6 +1594,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     local fontSize          = (settings and settings.fontSize)  or 12
     local showCooldownClock = not settings or settings.showCooldownClock ~= false
     local barIconPosition   = string.upper((settings and settings.barIconPosition) or "LEFT")
+    if settings and settings.showIcon == false then barIconPosition = "NONE" end
 
     pcall(auraButton.SetSize, auraButton, barWidth, barHeight)
     auraButton.__ravenIsBar    = true
@@ -1618,7 +1621,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end
     end
 
-local border = auraButton.__ravenDispelBorder
+    local border = auraButton.__ravenDispelBorder
     local dispelIcon = auraButton.__ravenDispelIcon
     if auraButton.AddDispelTypeTexture and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle then
         if not border then
@@ -1640,17 +1643,23 @@ local border = auraButton.__ravenDispelBorder
             })
         end
     end
-    if border then
+    if border and settings.showIcon then
         border:ClearAllPoints()
-        local inset = barHeight / 8
-        border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
-        border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
+        if barIconPosition == "NONE" then
+            border:SetPoint("CENTER", auraButton, "CENTER")
+            border:SetSize(0, 0)
+        else
+            local inset = barHeight / 8
+            border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
+            border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
+        end
     end
     if dispelIcon then
         dispelIcon:ClearAllPoints()
-        if()
         dispelIcon:SetSize(barHeight / 2, barHeight / 2)
-        dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+        if barIconPosition ~= "NONE" then
+            dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+        end
     end
 
     if auraButton.SetIcon and icon then
@@ -1927,6 +1936,14 @@ local border = auraButton.__ravenDispelBorder
         end
     end
 
+    if dispelIcon and barIconPosition == "NONE" then
+        if showDuration and bar.TimeText then
+            dispelIcon:SetPoint("CENTER", bar.TimeText, "LEFT", -barHeight - 5, 0)
+        else
+            dispelIcon:SetPoint("CENTER", bar, "RIGHT", -barHeight - 5, 0)
+        end
+    end
+
     -- Spell name label above the bar fill texture.
     local showLabel = not settings or settings.showLabel ~= false
     if showLabel then
@@ -1952,7 +1969,7 @@ local border = auraButton.__ravenDispelBorder
         local labelCenter = (settings and (settings.labelCenter or labelAlign == "CENTER" or labelAlign == "center"))
         local labelOffset = tonumber(settings and settings.labelOffset) or 0
         local labelInset  = tonumber(settings and settings.labelInset)  or 0
-        local isTimeOnBar = showDuration and bar.TimeText and not (settings and settings.timeIcon)
+        local isTimeOnBar = showDuration and bar.TimeText and (barIconPosition == "NONE" or not (settings and settings.timeIcon))
         local timeAlign   = (settings and settings.timeAlign) or "normal"
 
         nameLabel:ClearAllPoints()
@@ -2095,6 +2112,7 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
 
     if icon then
         icon:ClearAllPoints()
+        icon:Show()
         if showMiniBar then
             pcall(icon.SetSize, icon, size, size)
             if miniBarPos == "ABOVE" then
