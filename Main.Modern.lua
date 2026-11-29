@@ -1506,8 +1506,21 @@ local function ConfigureBarTextures(bar, settings)
     end
 end
 
+local function GetConfigurableAuraIcon(auraButton)
+    local icon = auraButton.Icon or auraButton.icon
+    if not icon and auraButton.GetIcon then
+        local ok, result = pcall(auraButton.GetIcon, auraButton)
+        if not ok then return nil, false end
+        icon = result
+    end
+    if icon and icon.IsForbidden and icon:IsForbidden() then return nil, false end
+    return icon, true
+end
+
 function MOD:ConfigureAuraBar(auraButton, settings)
-    if not auraButton or auraButton.__ravenConfiguring then return end
+    if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) or auraButton.__ravenConfiguring then return end
+    local icon, canConfigure = GetConfigurableAuraIcon(auraButton)
+    if not canConfigure then return end
     auraButton.__ravenConfiguring = true
 
     local barWidth          = (settings and settings.barWidth)  or 160
@@ -1522,8 +1535,6 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     auraButton.__ravenSettings = settings
     auraButton.__ravenSize     = barHeight
 
-    local icon = auraButton.Icon or auraButton.icon
-                 or (auraButton.GetIcon and select(2, pcall(auraButton.GetIcon, auraButton)))
     if not icon then
         icon = auraButton:CreateTexture(nil, "BACKGROUND")
         auraButton.Icon = icon
@@ -1943,7 +1954,9 @@ function MOD:ConfigureAuraBar(auraButton, settings)
 end
 
 function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
-    if not auraButton or auraButton.__ravenConfiguring then return end
+    if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) or auraButton.__ravenConfiguring then return end
+    local icon, canConfigure = GetConfigurableAuraIcon(auraButton)
+    if not canConfigure then return end
     auraButton.__ravenConfiguring = true
 
     local size, settings
@@ -1977,8 +1990,6 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
         auraButton.CountText:Hide()
     end
 
-    local icon = auraButton.Icon or auraButton.icon
-                 or (auraButton.GetIcon and select(2, pcall(auraButton.GetIcon, auraButton)))
     if not icon then
         icon = auraButton:CreateTexture(nil, "BACKGROUND")
         auraButton.Icon = icon
@@ -2426,6 +2437,7 @@ function MOD:ConfigureContainerButtons(container, settings)
     local elemHeight  = isBar and (settings.barHeight or 20)  or (iconSize + (settings.showMiniBar and (miniBarH + miniBarGap) or 0))
 
     local function ConfigureGroupButton(auraButton, buttonSettings)
+        if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) then return end
         if isBar then
             MOD:ConfigureAuraBar(auraButton, buttonSettings)
         else
@@ -2645,10 +2657,12 @@ function MOD:ConfigureContainerButtons(container, settings)
     end
 
     for _, child in ipairs({ container:GetChildren() }) do
-        if isBar then
-            MOD:ConfigureAuraBar(child, child.__ravenSettings or settings)
-        else
-            MOD:ConfigureAuraButton(child, child.__ravenSettings or settings)
+        if not child.IsForbidden or not child:IsForbidden() then
+            if isBar then
+                MOD:ConfigureAuraBar(child, child.__ravenSettings or settings)
+            else
+                MOD:ConfigureAuraButton(child, child.__ravenSettings or settings)
+            end
         end
     end
 end
