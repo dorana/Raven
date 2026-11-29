@@ -1,0 +1,9 @@
+## Interface: 120100 16001
+## Title: Raven Database
+## Notes: Aura data cache for Raven
+## Author: Dorana
+## Version: @project-version@
+## Dependencies: Raven
+## SavedVariables: RavenDatabaseDB
+
+Database.lua

@@ -881,6 +881,9 @@ local function AddBarToGroup(bg, bar)
 
 	bar.uniqueID = d .. lastdatecount
 	bar.disableBarSFX = true -- on by default for new bars
+	if MOD.isModernUI and MOD.ResolveCustomBarSpellIDs then
+		MOD:ResolveCustomBarSpellIDs(bar)
+	end
 	table.insert(bg.bars, bar)
 	MOD:UpdateAllBarGroups()
 	return true

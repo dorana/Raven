@@ -6,6 +6,7 @@ ignore:
  - .github
  - Readme.txt
  - FAQ.txt
+ - tests
  - Raven_Classic.toc
  - Raven_Options/Raven_Options_Classic.toc
 
@@ -28,6 +29,7 @@ externals:
 
 move-folders:
     Raven/Raven_Options: Raven_Options
+    Raven/Raven_Database: Raven_Database
 
 manual-changelog:
  filename: CHANGELOG.md

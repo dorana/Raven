@@ -18,6 +18,69 @@ MOD.isMoving = false
 MOD.isModernUI = true
 MOD.isVanilla = false
 
+function MOD:ResolveSpellIDs(spell)
+    local id = self:ResolveSpellID(spell)
+    if type(spell) ~= "string" or spell:match("^#%d+$") or tonumber(spell) then
+        return id and { id } or {}
+    end
+
+    self.SpellIdCache = self.SpellIdCache or {}
+    local ids = self.SpellIdCache[spell]
+    if not ids then
+        ids = {}
+        self.SpellIdCache[spell] = ids
+    end
+    if id then
+        local found = false
+        for _, cachedID in ipairs(ids) do
+            if cachedID == id then found = true; break end
+        end
+        if not found then ids[#ids + 1] = id end
+    end
+    return ids
+end
+
+function MOD:ResolveCustomBarSpellIDs(bar)
+    local ids = self:ResolveSpellIDs(bar.action)
+    bar.resolvedSpellIds = {}
+    for _, id in ipairs(ids) do bar.resolvedSpellIds[#bar.resolvedSpellIds + 1] = id end
+    bar.resolvedSpellId = self:ResolveSpellID(bar.action)
+    return bar.resolvedSpellIds
+end
+
+local function rebuildSpellIDList(self, listName)
+    local profile = self.db.profile
+    profile.SpellIDLists = profile.SpellIDLists or {}
+    profile.SpellLists = profile.SpellIDLists
+    profile.SpellIDs = profile.SpellIDLists
+    local ids = profile.SpellIDLists[listName] or {}
+    profile.SpellIDLists[listName] = ids
+    for id in pairs(ids) do ids[id] = nil end
+    local list = self.db.global and self.db.global.SpellLists and self.db.global.SpellLists[listName]
+    if type(list) ~= "table" then return end
+    for spell, fallback in pairs(list) do
+        local resolved = self:ResolveSpellIDs(spell)
+        for _, id in ipairs(resolved) do ids[id] = true end
+        if #resolved == 0 and type(fallback) == "number" and fallback > 0 then
+            ids[fallback] = true
+        end
+    end
+end
+
+function MOD:ResolveAllSpellLists()
+    if not self.db or not self.db.profile then return end
+    local lists = self.db.global and self.db.global.SpellLists
+    if lists then
+        for name in pairs(lists) do rebuildSpellIDList(self, name) end
+    end
+end
+
+function MOD:UpdateSpellIDList(listName, spellKey, added)
+    if not self.db or not self.db.profile or not listName then return end
+    rebuildSpellIDList(self, listName)
+    if self.UpdateContainers then self:UpdateContainers() end
+end
+
 -- Safe wrapper for Hide() — protected frames cannot be hidden during combat,
 -- so we swallow the error rather than letting it propagate.
 local function safeHide(frame)
@@ -2573,17 +2636,8 @@ function MOD:ConfigureContainerButtons(container, settings)
         if settings.customBars and type(settings.customBars) == "table" then
             for _, bar in pairs(settings.customBars) do
                 if type(bar) == "table" and bar.enableBar ~= false then
-                    local spellId = bar.resolvedSpellId or (MOD.ResolveSpellID and MOD:ResolveSpellID(bar.action))
-                    if not spellId and bar.action then
-                        if type(bar.action) == "number" then
-                            spellId = (bar.action > 0) and bar.action or nil
-                        elseif type(bar.action) == "string" then
-                            local num = tonumber(string.match(bar.action, "^#?(%d+)"))
-                            if num and num > 0 then spellId = num end
-                        end
-                    end
-                    if spellId and spellId > 0 then
-                        bar.resolvedSpellId = spellId
+                    local ids = MOD:ResolveCustomBarSpellIDs(bar)
+                    for _, spellId in ipairs(ids) do
                         if bar.barType == "Debuff" or bar.barType == "HARMFUL" then
                             harmfulIDs[spellId] = true
                         else
