@@ -1618,6 +1618,41 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end
     end
 
+local border = auraButton.__ravenDispelBorder
+    local dispelIcon = auraButton.__ravenDispelIcon
+    if auraButton.AddDispelTypeTexture and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle then
+        if not border then
+            border = auraButton:CreateTexture(nil, "OVERLAY", nil, 1)
+            auraButton.__ravenDispelBorder = border
+            auraButton:AddDispelTypeTexture(border, {
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border,
+                showWhenHarmful = true,
+                showWhenHelpful = true,
+            })
+        end
+        if not dispelIcon then
+            dispelIcon = auraButton:CreateTexture(nil, "OVERLAY", nil, 2)
+            auraButton.__ravenDispelIcon = dispelIcon
+            auraButton:AddDispelTypeTexture(dispelIcon, {
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.Icon,
+                showWhenHarmful = true,
+                showWhenHelpful = true,
+            })
+        end
+    end
+    if border then
+        border:ClearAllPoints()
+        local inset = barHeight / 8
+        border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
+        border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
+    end
+    if dispelIcon then
+        dispelIcon:ClearAllPoints()
+        if()
+        dispelIcon:SetSize(barHeight / 2, barHeight / 2)
+        dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+    end
+
     if auraButton.SetIcon and icon then
         pcall(auraButton.SetIcon, auraButton, icon)
     end
@@ -2073,6 +2108,40 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
         end
     end
 
+    local border = auraButton.__ravenDispelBorder
+    local dispelIcon = auraButton.__ravenDispelIcon
+    if auraButton.AddDispelTypeTexture and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle then
+        if not border then
+            border = auraButton:CreateTexture(nil, "OVERLAY", nil, 1)
+            auraButton.__ravenDispelBorder = border
+            auraButton:AddDispelTypeTexture(border, {
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border,
+                showWhenHarmful = true,
+                showWhenHelpful = true,
+            })
+        end
+        if not dispelIcon then
+            dispelIcon = auraButton:CreateTexture(nil, "OVERLAY", nil, 2)
+            auraButton.__ravenDispelIcon = dispelIcon
+            auraButton:AddDispelTypeTexture(dispelIcon, {
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.Icon,
+                showWhenHarmful = true,
+                showWhenHelpful = true,
+            })
+        end
+    end
+    if border then
+        border:ClearAllPoints()
+        local inset = size / 8
+        border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
+        border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
+    end
+    if dispelIcon then
+        dispelIcon:ClearAllPoints()
+        dispelIcon:SetSize(size / 4, size / 4)
+        dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+    end
+
     local iconRef = (showMiniBar and icon) or auraButton
 
     if auraButton.SetIcon and icon then
@@ -2329,7 +2398,7 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
 
     if auraButton.GetRegions then
         for _, region in ipairs({ auraButton:GetRegions() }) do
-            if region:IsObjectType("Texture") and region ~= icon then
+            if region:IsObjectType("Texture") and region ~= icon and region ~= border and region ~= dispelIcon then
                 region:ClearAllPoints()
                 region:SetAllPoints(iconRef)
                 if region.SetSize then
@@ -2501,6 +2570,7 @@ function MOD:ConfigureContainerButtons(container, settings)
 
     local function ConfigureGroupButton(auraButton, buttonSettings)
         if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) then return end
+        
         if isBar then
             MOD:ConfigureAuraBar(auraButton, buttonSettings)
         else
