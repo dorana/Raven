@@ -17309,6 +17309,23 @@ MOD.OptionsTable = {
 												SetBarGroupField("showTooltips", value)
 											end,
 										},
+										DispelIconGroup = {
+											type = "toggle",
+											order = 38,
+											name = L["Dispell Icon"],
+											width = "half",
+											desc = L["Show the dispel type icon and border."],
+											hidden = function(info)
+												return not MOD.isModernUI
+											end,
+											disabled = false,
+											get = function(info)
+												return GetBarGroupField("showDispelIcon") == true
+											end,
+											set = function(info, value)
+												SetBarGroupField("showDispelIcon", value)
+											end,
+										},
 									},
 								},
 							},
