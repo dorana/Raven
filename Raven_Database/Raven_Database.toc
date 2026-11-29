@@ -1,9 +1,9 @@
 ## Interface: 120100 16001
 ## Title: Raven Database
-## Notes: Aura data cache for Raven
+## Notes: Spell data for Raven
 ## Author: Dorana
 ## Version: @project-version@
 ## Dependencies: Raven
-## SavedVariables: RavenDatabaseDB
-
-Database.lua
+Raven_db.lua
+Data\Forever\spells_enUS.lua
+Data\Forever\spells_deDE.lua
