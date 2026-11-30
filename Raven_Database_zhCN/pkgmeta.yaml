@@ -1,0 +1,3 @@
+package-as: Raven_Database_zhCN
+ignore:
+  - pkgmeta.yaml
