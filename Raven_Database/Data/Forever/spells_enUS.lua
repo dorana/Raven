@@ -1,5 +1,5 @@
 local _, database = ...
-if database.expansion ~= "Forever" or database.locale ~= "enUS" then return end
+if database.expansion ~= "Forever" or database.spellDataLoaded then return end
 
 local spells = {
 ["Word of Recall (OLD)"] = {

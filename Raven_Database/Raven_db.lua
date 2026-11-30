@@ -2,11 +2,12 @@ local _, database = ...
 if not Raven.isModernUI then return end
 
 local interface = select(4, GetBuildInfo())
-database.expansion = interface >= 10000 and interface < 20000 and "Forever" or "Retail"
+database.expansion = interface >= 10000 and interface < 20000 and "Forever" or "Midnight"
 local locale = GetLocale()
 database.locale = (locale == "enGB") and "enUS" or locale
 
 function database:RegisterSpellData(spellIdCache)
+    self.spellDataLoaded = true
     for name, ids in pairs(Raven.SpellIdCache or {}) do
         local cached = spellIdCache[name] or {}
         spellIdCache[name] = cached
