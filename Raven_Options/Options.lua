@@ -17998,7 +17998,7 @@ MOD.OptionsTable = {
 									step = 0.01,
 									desc = L["Set vertical position as percentage of overall height (cannot move beyond edge of display)."],
 									get = function(info)
-										return GetBarGroupField("pointY") * 100
+										return (GetBarGroupField("pointY") or 0) * 100
 									end,
 									set = function(info, value)
 										SetBarGroupField("pointYT", nil)

@@ -1597,11 +1597,7 @@ local function ConfigureDispelOverlay(auraButton, settings)
         local dispelIcon = overlay:CreateTexture(nil, "OVERLAY", nil, 2)
         auraButton.__ravenDispelBorder = border
         auraButton.__ravenDispelIcon = dispelIcon
-        auraButton:AddDispelTypeTexture(border, {
-            style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border,
-            showWhenHarmful = true,
-            showWhenHelpful = true,
-        })
+        border:Hide()
         auraButton:AddDispelTypeTexture(dispelIcon, {
             style = Enum.CustomAuraButtonDispelTypeTextureStyle.Icon,
             showWhenHarmful = true,
@@ -1609,6 +1605,21 @@ local function ConfigureDispelOverlay(auraButton, settings)
         })
     end
     if overlay then
+        local border = auraButton.__ravenDispelBorder
+        if not settings or settings.showIcon ~= false then
+            if not auraButton.__ravenDispelBorderRegistered then
+                auraButton:AddDispelTypeTexture(border, {
+                    style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border,
+                    showWhenHarmful = true,
+                    showWhenHelpful = true,
+                })
+                auraButton.__ravenDispelBorderRegistered = true
+            end
+        elseif auraButton.__ravenDispelBorderRegistered and auraButton.RemoveDispelTypeTexture then
+            auraButton:RemoveDispelTypeTexture(border)
+            auraButton.__ravenDispelBorderRegistered = nil
+            border:Hide()
+        end
         if settings and settings.showDispelIcon == true then overlay:Show() else overlay:Hide() end
     end
     return auraButton.__ravenDispelBorder, auraButton.__ravenDispelIcon
