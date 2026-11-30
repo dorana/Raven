@@ -3720,6 +3720,7 @@ MOD.OptionsTable = {
 											name = L["Spark"],
 											width = "half",
 											desc = L["Show spark that moves across bars to indicate remaining time."],
+											hidden = function(info) return MOD.isModernUI end,
 											disabled = function(info)
 												return MOD.db.global.Defaults.hideBar
 											end,
@@ -3790,8 +3791,8 @@ MOD.OptionsTable = {
 										DispelIconGroup = {
 											type = "toggle",
 											order = 38,
-											name = L["Dispell Icon"],
-											width = "half",
+											name = L["Dispel Icon"],
+											width = 0.7,
 											desc = L["Show the dispel type icon and border."],
 											hidden = function(info) return not MOD.isModernUI end,
 											get = function(info) return MOD.db.global.Defaults.showDispelIcon == true end,
@@ -3994,6 +3995,7 @@ MOD.OptionsTable = {
 											name = L["Spark"],
 											width = "half",
 											desc = L["Show spark that moves across bars to indicate remaining time."],
+											hidden = function(info) return MOD.isModernUI end,
 											disabled = function(info)
 												return MOD.db.global.Defaults.i_hideBar
 											end,
@@ -4064,8 +4066,8 @@ MOD.OptionsTable = {
 										DispelIconGroup = {
 											type = "toggle",
 											order = 38,
-											name = L["Dispell Icon"],
-											width = "half",
+											name = L["Dispel Icon"],
+											width = 0.7,
 											desc = L["Show the dispel type icon and border."],
 											hidden = function(info) return not MOD.isModernUI end,
 											get = function(info) return MOD.db.global.Defaults.i_showDispelIcon == true end,
@@ -17273,6 +17275,7 @@ MOD.OptionsTable = {
 											name = L["Spark"],
 											width = "half",
 											desc = L["Show spark that moves across bars to indicate remaining time."],
+											hidden = function(info) return MOD.isModernUI end,
 											disabled = function(info)
 												return GetBarGroupField("useDefaultDimensions") or GetBarGroupField("hideBar")
 											end,
@@ -17338,8 +17341,8 @@ MOD.OptionsTable = {
 										DispelIconGroup = {
 											type = "toggle",
 											order = 38,
-											name = L["Dispell Icon"],
-											width = "half",
+											name = L["Dispel Icon"],
+											width = 0.7,
 											desc = L["Show the dispel type icon and border."],
 											hidden = function(info)
 												return not MOD.isModernUI
