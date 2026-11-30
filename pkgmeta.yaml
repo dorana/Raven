@@ -7,8 +7,19 @@ ignore:
  - Readme.txt
  - FAQ.txt
  - tests
+ - scripts
  - Raven_Classic.toc
  - Raven_Options/Raven_Options_Classic.toc
+ - Raven_Database_deDE
+ - Raven_Database_esES
+ - Raven_Database_esMX
+ - Raven_Database_frFR
+ - Raven_Database_itIT
+ - Raven_Database_koKR
+ - Raven_Database_ptBR
+ - Raven_Database_ruRU
+ - Raven_Database_zhCN
+ - Raven_Database_zhTW
 
 externals:
  Libs/Ace3/AceAddon-3.0: https://repos.wowace.com/wow/ace3/trunk/AceAddon-3.0

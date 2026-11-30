@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Raven Database frFR
+## Author: Dorana
+## Version: @project-version@
+## Dependencies: Raven, Raven_Database
+Bootstrap.lua
+Data\Forever\spells_frFR.lua

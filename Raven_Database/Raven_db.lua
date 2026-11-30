@@ -1,5 +1,6 @@
 local _, database = ...
 if not Raven.isModernUI then return end
+Raven.SpellDatabase = database
 
 local interface = select(4, GetBuildInfo())
 database.expansion = interface >= 10000 and interface < 20000 and "Forever" or "Midnight"

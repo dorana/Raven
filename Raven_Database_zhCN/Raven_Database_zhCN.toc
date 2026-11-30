@@ -1,0 +1,7 @@
+## Interface: 120100
+## Title: Raven Database zhCN
+## Author: Dorana
+## Version: @project-version@
+## Dependencies: Raven, Raven_Database
+Bootstrap.lua
+Data\Midnight\spells_zhCN.lua

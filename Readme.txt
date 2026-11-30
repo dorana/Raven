@@ -16,6 +16,8 @@ Installation and Configuration
 
 Install Raven by copying its files into your WoW addons folder (or use your favorite addons update utility). Optional additional Raven-compatible modules can be installed to add support for spell rotations used by specific classes.
 
+Raven includes Raven_Database with English spell data (also used for enGB). For other languages, download the matching Raven_Database_<locale>.zip from the GitHub release and extract its addon folder into Interface\AddOns alongside Raven and Raven_Database. Enable all three addons and reload the UI. Without a matching language pack, the English spell data remains available. Language packs cover Midnight and Forever clients; they are spell data, not translations of Raven's interface.
+
 You can bring up a configuration panel by typing in "/raven" or clicking on Raven's minimap button. Raven also includes a Data Broker launcher that can be displayed by addons like ChocolateBar.
 
 Raven includes detailed tooltips for most options in the configuration panel.
