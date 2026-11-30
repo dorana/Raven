@@ -830,6 +830,7 @@ function MOD:SetDimensionDefaults(p)
 	p.hideCount = true
 	p.hideValue = false
 	p.showTooltips = true
+	p.showDispelIcon = false
 	p.i_barWidth = 20
 	p.i_barHeight = 5
 	p.i_iconSize = 25
@@ -846,6 +847,7 @@ function MOD:SetDimensionDefaults(p)
 	p.i_hideCount = true
 	p.i_hideValue = false
 	p.i_showTooltips = true
+	p.i_showDispelIcon = false
 end
 
 -- Initialize time format defaults
@@ -875,6 +877,7 @@ function MOD:CopyDimensions(s, d)
 		d.hideCount = s.i_hideCount
 		d.hideValue = s.i_hideValue
 		d.showTooltips = s.i_showTooltips
+		d.showDispelIcon = s.i_showDispelIcon == true
 	else
 		d.barWidth = s.barWidth
 		d.barHeight = s.barHeight
@@ -892,6 +895,7 @@ function MOD:CopyDimensions(s, d)
 		d.hideCount = s.hideCount
 		d.hideValue = s.hideValue
 		d.showTooltips = s.showTooltips
+		d.showDispelIcon = s.showDispelIcon == true
 	end
 end
 

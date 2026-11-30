@@ -579,7 +579,6 @@ local function buildGroupSettings(bg)
     settings.showLabel         = bg.hideLabel ~= true
     settings.showBar           = showBar
     settings.showIcon          = bg.hideIcon ~= true
-    settings.showDispelIcon    = bg.showDispelIcon == true
     settings.fontSize          = bg.timeFSize or 12
     settings.durationOffset    = bg.timeOffset or 0
 
@@ -589,6 +588,7 @@ local function buildGroupSettings(bg)
     if bg.useDefaultDimensions and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyDimensions then
         MOD:CopyDimensions(MOD.db.global.Defaults, bg)
     end
+    settings.showDispelIcon = bg.showDispelIcon == true
     if bg.useDefaultFontsAndTextures and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyFontsAndTextures then
         MOD:CopyFontsAndTextures(MOD.db.global.Defaults, bg)
     end

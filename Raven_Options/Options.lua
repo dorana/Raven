@@ -3787,6 +3787,19 @@ MOD.OptionsTable = {
 												MOD:UpdateAllBarGroups()
 											end,
 										},
+										DispelIconGroup = {
+											type = "toggle",
+											order = 38,
+											name = L["Dispell Icon"],
+											width = "half",
+											desc = L["Show the dispel type icon and border."],
+											hidden = function(info) return not MOD.isModernUI end,
+											get = function(info) return MOD.db.global.Defaults.showDispelIcon == true end,
+											set = function(info, value)
+												MOD.db.global.Defaults.showDispelIcon = value
+												MOD:UpdateAllBarGroups()
+											end,
+										},
 									},
 								},
 							},
@@ -4045,6 +4058,19 @@ MOD.OptionsTable = {
 											end,
 											set = function(info, value)
 												MOD.db.global.Defaults.i_showTooltips = value
+												MOD:UpdateAllBarGroups()
+											end,
+										},
+										DispelIconGroup = {
+											type = "toggle",
+											order = 38,
+											name = L["Dispell Icon"],
+											width = "half",
+											desc = L["Show the dispel type icon and border."],
+											hidden = function(info) return not MOD.isModernUI end,
+											get = function(info) return MOD.db.global.Defaults.i_showDispelIcon == true end,
+											set = function(info, value)
+												MOD.db.global.Defaults.i_showDispelIcon = value
 												MOD:UpdateAllBarGroups()
 											end,
 										},
