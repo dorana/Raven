@@ -4,6 +4,11 @@ if not L then return end
 
 -- Main.lua
 L["Raven"] = true
+L["Dispel Icon Settings"] = true
+L["X Offset"] = true
+L["Y Offset"] = true
+L["Size (%)"] = true
+L["Set the dispel icon size as a percentage of the icon size."] = true
 L["Raven left click"] = "|cffffff00Left-click|r to open/close options menu"
 L["Raven right click"] = "|cffffff00Right-click|r to toggle locking all bar groups"
 L["Raven shift left click"] = "|cffffff00Shift-left-click|r to enable/disable Raven"

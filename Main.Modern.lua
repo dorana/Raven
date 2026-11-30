@@ -589,6 +589,10 @@ local function buildGroupSettings(bg)
         MOD:CopyDimensions(MOD.db.global.Defaults, bg)
     end
     settings.showDispelIcon = bg.showDispelIcon == true
+    settings.dispelIconAnchor = bg.dispelIconAnchor
+    settings.dispelIconOffsetX = bg.dispelIconOffsetX
+    settings.dispelIconOffsetY = bg.dispelIconOffsetY
+    settings.dispelIconSize = bg.dispelIconSize
     if bg.useDefaultFontsAndTextures and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyFontsAndTextures then
         MOD:CopyFontsAndTextures(MOD.db.global.Defaults, bg)
     end
@@ -1636,10 +1640,12 @@ function MOD:ConfigureAuraBar(auraButton, settings)
 
     if icon then
         icon:ClearAllPoints()
+        pcall(icon.SetSize, icon, barHeight, barHeight)
         if barIconPosition == "NONE" then
+            local point = (settings and settings.dispelIconAnchor) or "TOPLEFT"
+            icon:SetPoint(point, auraButton, point, 0, 0)
             icon:Hide()
         else
-            pcall(icon.SetSize, icon, barHeight, barHeight)
             if barIconPosition == "RIGHT" then
                 icon:SetPoint("RIGHT", auraButton, "RIGHT", 0, 0)
             else
@@ -1652,21 +1658,16 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     local border, dispelIcon = ConfigureDispelOverlay(auraButton, settings)
     if border then
         border:ClearAllPoints()
-        if barIconPosition == "NONE" then
-            border:SetPoint("CENTER", auraButton, "CENTER")
-            border:SetSize(0, 0)
-        else
-            local inset = barHeight / 8
-            border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
-            border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
-        end
+        border:SetPoint("CENTER", icon, "CENTER")
+        border:SetSize(barHeight * 1.25, barHeight * 1.25)
+        border:SetAlpha(0)
     end
     if dispelIcon then
         dispelIcon:ClearAllPoints()
-        dispelIcon:SetSize(barHeight / 2, barHeight / 2)
-        if barIconPosition ~= "NONE" then
-            dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
-        end
+        local dispelSize = barHeight * ((settings and settings.dispelIconSize) or 50) / 100
+        dispelIcon:SetSize(dispelSize, dispelSize)
+        local point = (settings and settings.dispelIconAnchor) or "TOPLEFT"
+        dispelIcon:SetPoint(point, icon, point, (settings and settings.dispelIconOffsetX) or -2, (settings and settings.dispelIconOffsetY) or 2)
     end
 
     if auraButton.SetIcon and icon then
@@ -1943,14 +1944,6 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end
     end
 
-    if dispelIcon and barIconPosition == "NONE" then
-        if showDuration and bar.TimeText then
-            dispelIcon:SetPoint("CENTER", bar.TimeText, "LEFT", -barHeight - 5, 0)
-        else
-            dispelIcon:SetPoint("CENTER", bar, "RIGHT", -barHeight - 5, 0)
-        end
-    end
-
     -- Spell name label above the bar fill texture.
     local showLabel = not settings or settings.showLabel ~= false
     if showLabel then
@@ -2136,14 +2129,16 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
     local border, dispelIcon = ConfigureDispelOverlay(auraButton, settings)
     if border then
         border:ClearAllPoints()
-        local inset = size / 8
-        border:SetPoint("TOPLEFT", icon, "TOPLEFT", -inset, inset)
-        border:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", inset, -inset)
+        border:SetPoint("CENTER", icon, "CENTER")
+        border:SetSize(size * 1.25, size * 1.25)
+        border:SetAlpha(1)
     end
     if dispelIcon then
         dispelIcon:ClearAllPoints()
-        dispelIcon:SetSize(size / 4, size / 4)
-        dispelIcon:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+        local dispelSize = size * ((settings and settings.dispelIconSize) or 25) / 100
+        dispelIcon:SetSize(dispelSize, dispelSize)
+        local point = (settings and settings.dispelIconAnchor) or "TOPLEFT"
+        dispelIcon:SetPoint(point, icon, point, (settings and settings.dispelIconOffsetX) or -2, (settings and settings.dispelIconOffsetY) or 2)
     end
 
     local iconRef = (showMiniBar and icon) or auraButton

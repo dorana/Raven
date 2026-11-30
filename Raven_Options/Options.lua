@@ -17356,6 +17356,40 @@ MOD.OptionsTable = {
 								},
 							},
 						},
+						DispelIconSettings = {
+							type = "group",
+							order = 25,
+							name = L["Dispel Icon Settings"],
+							inline = true,
+							hidden = function(info) return not MOD.isModernUI or not GetBarGroupField("showDispelIcon") end,
+							args = {
+								Anchor = {
+									type = "select", order = 10, name = L["Anchor Point"],
+									values = { TOPLEFT = "TOPLEFT", TOPRIGHT = "TOPRIGHT", BOTTOMLEFT = "BOTTOMLEFT", BOTTOMRIGHT = "BOTTOMRIGHT", CENTER = "CENTER" },
+									get = function(info) return GetBarGroupField("dispelIconAnchor") or "TOPLEFT" end,
+									set = function(info, value) SetBarGroupField("dispelIconAnchor", value) end,
+								},
+								OffsetX = {
+									type = "range", order = 20, name = L["X Offset"], min = -200, max = 200, step = 1,
+									get = function(info) return GetBarGroupField("dispelIconOffsetX") or -2 end,
+									set = function(info, value) SetBarGroupField("dispelIconOffsetX", value) end,
+								},
+								OffsetY = {
+									type = "range", order = 30, name = L["Y Offset"], min = -200, max = 200, step = 1,
+									get = function(info) return GetBarGroupField("dispelIconOffsetY") or 2 end,
+									set = function(info, value) SetBarGroupField("dispelIconOffsetY", value) end,
+								},
+								Size = {
+									type = "range", order = 40, name = L["Size (%)"], min = 1, max = 100, step = 1,
+									desc = L["Set the dispel icon size as a percentage of the icon size."],
+									get = function(info)
+										local config = MOD.Nest_SupportedConfigurations[GetBarGroupField("configuration")]
+										return GetBarGroupField("dispelIconSize") or (config and config.iconOnly and 25 or 50)
+									end,
+									set = function(info, value) SetBarGroupField("dispelIconSize", value) end,
+								},
+							},
+						},
 						TextSettings = {
 							type = "group",
 							order = 30,
