@@ -571,7 +571,9 @@ local function buildGroupSettings(bg)
     settings.miniBarGap = 2
 
     if bg.useDefaultDimensions and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyDimensions then
+        local hideCount = bg.hideCount
         MOD:CopyDimensions(MOD.db.global.Defaults, bg)
+        bg.hideCount = hideCount
     end
     settings.iconSize   = bg.iconSize or 40
     settings.iconOffsetX = bg.iconOffsetX or 0
@@ -591,6 +593,7 @@ local function buildGroupSettings(bg)
     settings.showCooldownClock = bg.hideClock ~= true
     settings.showDummyAuras    = (bg.showDummyAuras == true)
     settings.showLabel         = bg.hideLabel ~= true
+    settings.showCount         = bg.hideCount ~= true
     settings.showBar           = showBar
     settings.showIcon          = bg.hideIcon ~= true
     settings.fontSize          = bg.timeFSize or 12
@@ -774,7 +777,7 @@ function MOD:SafeRenderDummy(dummyButton, auraData, settings)
         end
 
         if dummyButton.CountText then
-            if type(count) == "number" and count > 1 and not (settings and settings.showAsBars and (settings.showIcon == false or settings.barIconPosition == "NONE")) then
+            if type(count) == "number" and count > 1 and (not settings or settings.showCount ~= false) and not (settings and settings.showAsBars and (settings.showIcon == false or settings.barIconPosition == "NONE")) then
                 dummyButton.CountText:SetText(tostring(count))
                 dummyButton.CountText:Show()
             else
@@ -1542,6 +1545,38 @@ end
 
 local backgroundColorSelect
 
+local function ConfigureCountText(auraButton, icon, settings, iconVisible)
+    if not auraButton.CountText then
+        local countText = auraButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
+        countText:SetJustifyH("RIGHT")
+        auraButton.CountText = countText
+    end
+    local countText = auraButton.CountText
+    if icon then
+        countText:ClearAllPoints()
+        countText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+    end
+    local media = LibStub("LibSharedMedia-3.0", true)
+    local fontFile = media and settings and settings.iconFont and media:Fetch("font", settings.iconFont)
+    if not fontFile or fontFile == "" then
+        fontFile = select(1, countText:GetFont()) or "Fonts\\FRIZQT__.TTF"
+    end
+    local flags = (settings and settings.iconThick and "THICKOUTLINE")
+        or (settings and settings.iconOutline and "OUTLINE")
+        or (settings and settings.iconMono and "MONOCHROME") or ""
+    countText:SetFont(fontFile, (settings and settings.iconFSize) or 10, flags)
+    if auraButton.SetApplicationCount then
+        pcall(auraButton.SetApplicationCount, auraButton, countText, {})
+    elseif auraButton.SetApplicationsText then
+        pcall(auraButton.SetApplicationsText, auraButton, countText)
+    elseif auraButton.SetCountText then
+        pcall(auraButton.SetCountText, auraButton, countText)
+    end
+    local showCount = iconVisible and (not settings or settings.showCount ~= false)
+    countText:SetAlpha(showCount and 1 or 0)
+    countText:Show()
+end
+
 local function ConfigureBarTextures(bar, settings)
     local button = bar:GetParent()
     if bar.__ravenDispelTexture and button.RemoveDispelTypeTexture then
@@ -1888,27 +1923,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end
     end
 
-    if not auraButton.CountText then
-        local countText = auraButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
-        countText:SetJustifyH("RIGHT")
-        auraButton.CountText = countText
-    end
-    if barIconPosition ~= "NONE" and icon then
-        auraButton.CountText:ClearAllPoints()
-        auraButton.CountText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
-    end
-    if auraButton.SetApplicationCount then
-        pcall(auraButton.SetApplicationCount, auraButton, auraButton.CountText, {})
-    elseif auraButton.SetApplicationsText then
-        pcall(auraButton.SetApplicationsText, auraButton, auraButton.CountText)
-    elseif auraButton.SetCountText then
-        pcall(auraButton.SetCountText, auraButton, auraButton.CountText)
-    end
-    if barIconPosition == "NONE" then
-        auraButton.CountText:Hide()
-    else
-        auraButton.CountText:Show()
-    end
+    ConfigureCountText(auraButton, icon, settings, barIconPosition ~= "NONE")
 
     bar:ClearAllPoints()
     if barIconPosition == "NONE" then
@@ -2206,6 +2221,7 @@ function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
     end
 
     local iconRef = (showMiniBar and icon) or auraButton
+    ConfigureCountText(auraButton, iconRef, settings, true)
 
     if auraButton.SetIcon and icon then
         pcall(auraButton.SetIcon, auraButton, icon)
