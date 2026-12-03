@@ -23,19 +23,6 @@ on:
 # a workflow is built up as jobs, and within these jobs are steps
 jobs:
 
-  language-packs:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build language pack archives
-        run: python3 scripts/package_language_packs.py --version "$GITHUB_REF_NAME" --output dist
-      - name: Publish language packs to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*.zip
-
   # "release" is a job, you can name it anything you want
   release:
 
