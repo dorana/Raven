@@ -572,6 +572,8 @@ local function buildGroupSettings(bg)
     settings.iconOffsetY = bg.iconOffsetY or 0
     settings.barWidth   = bg.barWidth or 160
     settings.barHeight  = bg.barHeight or 20
+    local scale = tonumber(bg.scale)
+    settings.scale      = (scale and scale > 0) and scale or 1
     settings.spacing    = bg.spacingX or 4
     settings.rowSpacing = bg.spacingY or bg.spacingX or 4
 
@@ -2941,8 +2943,9 @@ function MOD:UpdateContainers(groupName)
 
                 local anchorPoint = settings.anchor or "TOPLEFT"
                 container:ClearAllPoints()
+                container:SetScale(settings.scale)
                 container:SetSize(elemWidth, elemHeight)
-                container:SetPoint(anchorPoint, UIParent, "CENTER", settings.x or 0, settings.y or 0)
+                container:SetPoint(anchorPoint, UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
 
                 self:ConfigureContainerButtons(container, settings)
                 self:UpdateDummyAuras(name, container, settings)
@@ -3154,9 +3157,10 @@ function MOD:UpdateAnchorPosition(name)
     local elemHeight  = isBar and (settings.barHeight or 20)  or ((settings.iconSize or 40) + (showMiniBar and (miniBarH + miniBarGap) or 0))
 
     local anchorPoint = settings.anchor or "TOPLEFT"
+    anchor:SetScale(settings.scale)
     anchor:SetSize(elemWidth, elemHeight)
     anchor:ClearAllPoints()
-    anchor:SetPoint(anchorPoint, UIParent, "CENTER", settings.x or 0, settings.y or 0)
+    anchor:SetPoint(anchorPoint, UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
 
     if anchor.text then
         anchor.text:SetText(name)
@@ -3273,8 +3277,9 @@ function MOD:UpdateGroupPositionFromAnchor(groupName, anchorFrame, isFinal)
     local uCenterX = uLeft   + uWidth  / 2
     local uCenterY = uBottom + uHeight / 2
 
-    local x = math.floor((anchorTargetX - uCenterX) + 0.5)
-    local y = math.floor((anchorTargetY - uCenterY) + 0.5)
+    local scale = anchorFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local x = math.floor((anchorTargetX * scale - uCenterX) + 0.5)
+    local y = math.floor((anchorTargetY * scale - uCenterY) + 0.5)
 
     -- Persist to profile so position survives reloads.
     bg.anchorX = x
@@ -3283,7 +3288,7 @@ function MOD:UpdateGroupPositionFromAnchor(groupName, anchorFrame, isFinal)
     local container = self.containers[groupName]
     if container then
         container:ClearAllPoints()
-        container:SetPoint(anchorPoint, UIParent, "CENTER", x, y)
+        container:SetPoint(anchorPoint, UIParent, "CENTER", x / settings.scale, y / settings.scale)
     end
 
     local acereg = LibStub("AceConfigRegistry-3.0", true)
@@ -3303,6 +3308,9 @@ function MOD:SoftRefreshGroup(groupName)
     if not bg or not container then return end
     local settings = buildGroupSettings(bg)
     local isBar    = settings.showAsBars
+    container:ClearAllPoints()
+    container:SetScale(settings.scale)
+    container:SetPoint(settings.anchor or "TOPLEFT", UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
     for _, child in ipairs({ container:GetChildren() }) do
         if isBar then
             self:ConfigureAuraBar(child, settings)

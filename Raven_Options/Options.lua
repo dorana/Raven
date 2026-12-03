@@ -1630,6 +1630,7 @@ local noRedrawSettings = {
 	fontSize = true,
 
 	-- Bar Dimensions
+	scale = true,
 	barWidth = true,
 	barHeight = true,
 	i_barWidth = true,
