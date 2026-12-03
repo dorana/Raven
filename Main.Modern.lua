@@ -1594,6 +1594,22 @@ end
 
 local function ConfigureDispelOverlay(auraButton, settings)
     local overlay = auraButton.__ravenDispelOverlay
+    if settings and settings.isItemEnchantment then
+        if overlay then
+            if auraButton.RemoveDispelTypeTexture then
+                if auraButton.__ravenDispelIconRegistered then
+                    auraButton:RemoveDispelTypeTexture(auraButton.__ravenDispelIcon)
+                    auraButton.__ravenDispelIconRegistered = nil
+                end
+                if auraButton.__ravenDispelBorderRegistered then
+                    auraButton:RemoveDispelTypeTexture(auraButton.__ravenDispelBorder)
+                    auraButton.__ravenDispelBorderRegistered = nil
+                end
+            end
+            overlay:Hide()
+        end
+        return nil, nil
+    end
     if not overlay and auraButton.AddDispelTypeTexture and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle then
         overlay = CreateFrame("Frame", nil, auraButton)
         overlay:SetAllPoints(auraButton)
@@ -1603,13 +1619,16 @@ local function ConfigureDispelOverlay(auraButton, settings)
         auraButton.__ravenDispelBorder = border
         auraButton.__ravenDispelIcon = dispelIcon
         border:Hide()
-        auraButton:AddDispelTypeTexture(dispelIcon, {
-            style = Enum.CustomAuraButtonDispelTypeTextureStyle.Icon,
-            showWhenHarmful = true,
-            showWhenHelpful = true,
-        })
     end
     if overlay then
+        if not auraButton.__ravenDispelIconRegistered then
+            auraButton:AddDispelTypeTexture(auraButton.__ravenDispelIcon, {
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.Icon,
+                showWhenHarmful = true,
+                showWhenHelpful = true,
+            })
+            auraButton.__ravenDispelIconRegistered = true
+        end
         local border = auraButton.__ravenDispelBorder
         if not settings or settings.showIcon ~= false then
             if not auraButton.__ravenDispelBorderRegistered then
@@ -3312,10 +3331,15 @@ function MOD:SoftRefreshGroup(groupName)
     container:SetScale(settings.scale)
     container:SetPoint(settings.anchor or "TOPLEFT", UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
     for _, child in ipairs({ container:GetChildren() }) do
+        local previousSettings = child.__ravenSettings
+        local childSettings = previousSettings and setmetatable({
+            filter = previousSettings.filter,
+            isItemEnchantment = previousSettings.isItemEnchantment,
+        }, { __index = settings }) or settings
         if isBar then
-            self:ConfigureAuraBar(child, settings)
+            self:ConfigureAuraBar(child, childSettings)
         else
-            self:ConfigureAuraButton(child, settings)
+            self:ConfigureAuraButton(child, childSettings)
         end
     end
     if settings.showDummyAuras then
