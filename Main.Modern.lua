@@ -1573,7 +1573,7 @@ local function ConfigureCountText(auraButton, icon, settings, iconVisible)
         pcall(auraButton.SetCountText, auraButton, countText)
     end
     local showCount = iconVisible and (not settings or settings.showCount ~= false)
-    countText:SetAlpha(showCount and 1 or 0)
+    countText:SetAlpha(showCount and (settings and settings.iconAlpha or 1) or 0)
     countText:Show()
 end
 
