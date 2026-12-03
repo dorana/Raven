@@ -1937,6 +1937,10 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         end
     end
 
+    if bar.SetReverseFill then
+        pcall(bar.SetReverseFill, bar, settings and settings.bars == "l2r" or false)
+    end
+
     if auraButton.SetDurationBar then
         local timerDirection = (settings and settings.fillBars)
             and ((Enum and Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.ElapsedTime) or 0)
