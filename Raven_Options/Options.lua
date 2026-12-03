@@ -626,14 +626,51 @@ local function ConfirmNewBarGroup(name)
 	return false
 end
 
+local ReloadBarGroup
+
 -- Copy layout configuration settings from another bar group
 local function CopyBarGroupConfiguration(name)
 	local bg = GetBarGroupEntry()
 	local abg = MOD.db.profile.BarGroups[name]
-	if IsOn(abg) and (bg.name ~= name) then -- make sure not same bar groups
-		for n in pairs(MOD.BarGroupLayoutTemplate) do
-			bg[n] = abg[n]
-		end
+	if bg and type(abg) == "table" and (bg ~= abg) then -- make sure not same bar groups
+		bg.barWidth, bg.barHeight, bg.iconSize, bg.scale = abg.barWidth, abg.barHeight, abg.iconSize, abg.scale
+		bg.spacingX, bg.spacingY = abg.spacingX, abg.spacingY
+		bg.iconOffsetX, bg.iconOffsetY = abg.iconOffsetX, abg.iconOffsetY
+		bg.useDefaultDimensions, bg.configuration = abg.useDefaultDimensions, abg.configuration
+		bg.growDirection, bg.wrap, bg.wrapDirection = abg.growDirection, abg.wrap, abg.wrapDirection
+		bg.snapCenter, bg.segmentBars, bg.fillBars, bg.maxBars = abg.snapCenter, abg.segmentBars, abg.fillBars, abg.maxBars
+		bg.segmentCount, bg.segmentOverride, bg.segmentSpacing = abg.segmentCount, abg.segmentOverride, abg.segmentSpacing
+		bg.segmentHideEmpty, bg.segmentFadePartial = abg.segmentHideEmpty, abg.segmentFadePartial
+		bg.segmentShrinkWidth, bg.segmentShrinkHeight = abg.segmentShrinkWidth, abg.segmentShrinkHeight
+		bg.segmentGradient, bg.segmentGradientAll, bg.segmentAdvanced = abg.segmentGradient, abg.segmentGradientAll, abg.segmentAdvanced
+		bg.segmentCurve, bg.segmentRotate, bg.segmentTexture = abg.segmentCurve, abg.segmentRotate, abg.segmentTexture
+		bg.segmentBorderColor = MOD.CopyTable(abg.segmentBorderColor)
+		bg.segmentGradientStartColor = MOD.CopyTable(abg.segmentGradientStartColor)
+		bg.segmentGradientEndColor = MOD.CopyTable(abg.segmentGradientEndColor)
+		bg.showDispelIcon, bg.dispelIconAnchor, bg.dispelIconSize = abg.showDispelIcon, abg.dispelIconAnchor, abg.dispelIconSize
+		bg.dispelIconOffsetX, bg.dispelIconOffsetY = abg.dispelIconOffsetX, abg.dispelIconOffsetY
+		bg.labelOffset, bg.labelInset, bg.labelWrap, bg.labelCenter = abg.labelOffset, abg.labelInset, abg.labelWrap, abg.labelCenter
+		bg.labelAlign, bg.labelAdjust, bg.labelAuto, bg.labelWidth = abg.labelAlign, abg.labelAdjust, abg.labelAuto, abg.labelWidth
+		bg.timeOffset, bg.timeInset, bg.timeAlign, bg.timeIcon = abg.timeOffset, abg.timeInset, abg.timeAlign, abg.timeIcon
+		bg.iconOffset, bg.iconInset, bg.iconHide, bg.iconAlign = abg.iconOffset, abg.iconInset, abg.iconHide, abg.iconAlign
+		bg.hideIcon, bg.hideClock, bg.hideBar, bg.hideSpark = abg.hideIcon, abg.hideClock, abg.hideBar, abg.hideSpark
+		bg.hideValue, bg.hideLabel, bg.hideCount, bg.showTooltips = abg.hideValue, abg.hideLabel, abg.hideCount, abg.showTooltips
+		bg.timelineWidth, bg.timelineHeight, bg.timelineDuration = abg.timelineWidth, abg.timelineHeight, abg.timelineDuration
+		bg.timelineExp, bg.timelineHide, bg.timelineAlternate = abg.timelineExp, abg.timelineHide, abg.timelineAlternate
+		bg.timelineSwitch, bg.timelineTexture, bg.timelineAlpha = abg.timelineSwitch, abg.timelineTexture, abg.timelineAlpha
+		bg.timelineColor = MOD.CopyTable(abg.timelineColor)
+		bg.timelineLabels, bg.timelineBorderTexture = abg.timelineLabels, abg.timelineBorderTexture
+		bg.timelineBorderWidth, bg.timelineBorderOffset = abg.timelineBorderWidth, abg.timelineBorderOffset
+		bg.timelineBorderColor = MOD.CopyTable(abg.timelineBorderColor)
+		bg.timelineSplash, bg.timelineSplashX, bg.timelineSplashY = abg.timelineSplash, abg.timelineSplashX, abg.timelineSplashY
+		bg.timelinePercent, bg.timelineOffset, bg.timelineDelta = abg.timelinePercent, abg.timelineOffset, abg.timelineDelta
+		bg.stripeFullWidth, bg.stripeWidth, bg.stripeHeight = abg.stripeFullWidth, abg.stripeWidth, abg.stripeHeight
+		bg.stripeInset, bg.stripeOffset, bg.stripeTexture = abg.stripeInset, abg.stripeOffset, abg.stripeTexture
+		bg.stripeBarInset, bg.stripeBarOffset = abg.stripeBarInset, abg.stripeBarOffset
+		bg.stripeColor, bg.stripeAltColor = MOD.CopyTable(abg.stripeColor), MOD.CopyTable(abg.stripeAltColor)
+		bg.stripeCheckCondition, bg.stripeCondition = abg.stripeCheckCondition, abg.stripeCondition
+		bg.stripeBorderTexture, bg.stripeBorderWidth, bg.stripeBorderOffset = abg.stripeBorderTexture, abg.stripeBorderWidth, abg.stripeBorderOffset
+		bg.stripeBorderColor = MOD.CopyTable(abg.stripeBorderColor)
 		ReloadBarGroup(bg, "configuration")
 	end
 end
@@ -1654,7 +1691,7 @@ local noRedrawSettings = {
 }
 
 -- Reload a specific bar group, choosing between soft reload and single-frame reload based on field name
-local function ReloadBarGroup(bg, fname)
+function ReloadBarGroup(bg, fname)
 	if not bg then return end
 	local isSoft = (fname and noRedrawSettings[fname]) == true
 	if isSoft then
