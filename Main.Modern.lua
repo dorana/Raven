@@ -546,6 +546,7 @@ local function buildGroupSettings(bg)
     settings.configuration = config
     settings.bars = (cfgDef and cfgDef.bars) or (settings.showAsBars and "r2l" or "r2l")
     settings.orientation = (cfgDef and cfgDef.orientation) or "horizontal"
+    settings.barIconPosition = (cfgDef and cfgDef.icon) or "left"
 
     local isMiniBarConfig = (config >= 9 and config <= 12) or (iconOnly and cfgDef and (cfgDef.bars == "r2l" or cfgDef.bars == "l2r"))
     local showBar = (bg.hideBar ~= true)
@@ -563,7 +564,12 @@ local function buildGroupSettings(bg)
     settings.miniBarHeight = resolvedBarHeight
     settings.miniBarGap = 2
 
+    if bg.useDefaultDimensions and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyDimensions then
+        MOD:CopyDimensions(MOD.db.global.Defaults, bg)
+    end
     settings.iconSize   = bg.iconSize or 40
+    settings.iconOffsetX = bg.iconOffsetX or 0
+    settings.iconOffsetY = bg.iconOffsetY or 0
     settings.barWidth   = bg.barWidth or 160
     settings.barHeight  = bg.barHeight or 20
     settings.spacing    = bg.spacingX or 4
@@ -584,9 +590,6 @@ local function buildGroupSettings(bg)
 
     if bg.useDefaultTimeFormat and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyTimeFormat then
         MOD:CopyTimeFormat(MOD.db.global.Defaults, bg)
-    end
-    if bg.useDefaultDimensions and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyDimensions then
-        MOD:CopyDimensions(MOD.db.global.Defaults, bg)
     end
     settings.showDispelIcon = bg.showDispelIcon == true
     settings.dispelIconAnchor = bg.dispelIconAnchor
@@ -1634,6 +1637,8 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     local barWidth          = (settings and settings.barWidth)  or 160
     local barHeight         = (settings and settings.barHeight) or 20
     local iconSize          = (settings and settings.iconSize)  or 40
+    local iconInset         = (settings and settings.iconOffsetX) or 0
+    local iconOffset        = (settings and settings.iconOffsetY) or 0
     local showDuration      = not settings or settings.showDuration ~= false
     local fontSize          = (settings and settings.fontSize)  or 12
     local showCooldownClock = not settings or settings.showCooldownClock ~= false
@@ -1659,9 +1664,9 @@ function MOD:ConfigureAuraBar(auraButton, settings)
             icon:Hide()
         else
             if barIconPosition == "RIGHT" then
-                icon:SetPoint("RIGHT", auraButton, "RIGHT", 0, 0)
+                icon:SetPoint("BOTTOMRIGHT", auraButton, "BOTTOMRIGHT", iconInset - 2, iconOffset)
             else
-                icon:SetPoint("LEFT", auraButton, "LEFT", 0, 0)
+                icon:SetPoint("BOTTOMLEFT", auraButton, "BOTTOMLEFT", iconInset + 2, iconOffset)
             end
             icon:Show()
         end
@@ -1868,12 +1873,12 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         pcall(bar.SetSize, bar, barWidth, barHeight)
     elseif barIconPosition == "RIGHT" then
         bar:SetPoint("LEFT",   auraButton, "LEFT",   0,  0)
-        bar:SetPoint("RIGHT",  icon,       "LEFT",  -2,  0)
+        bar:SetPoint("RIGHT",  auraButton, "RIGHT", -iconSize - 2,  0)
         bar:SetPoint("TOP",    auraButton, "TOP",    0,  0)
         bar:SetPoint("BOTTOM", auraButton, "BOTTOM", 0,  0)
         pcall(bar.SetSize, bar, math.max(10, barWidth - iconSize - 2), barHeight)
     else
-        bar:SetPoint("LEFT",   icon,       "RIGHT",  2,  0)
+        bar:SetPoint("LEFT",   auraButton, "LEFT",   iconSize + 2,  0)
         bar:SetPoint("RIGHT",  auraButton, "RIGHT",  0,  0)
         bar:SetPoint("TOP",    auraButton, "TOP",    0,  0)
         bar:SetPoint("BOTTOM", auraButton, "BOTTOM", 0,  0)
