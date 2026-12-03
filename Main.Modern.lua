@@ -230,15 +230,16 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
     local isDurationShown = not currentSettings or currentSettings.showDuration ~= false
     local filterType = (currentSettings and currentSettings.filter) or "HELPFUL"
     local isMiniBar = self.isMiniBar or (auraButton and auraButton.MiniBar == self)
+    local alpha = currentSettings and currentSettings.fgAlpha or 1
 
     if not self.__ravenDispelTexture then
         local color = currentSettings and (filterType == "HARMFUL" and currentSettings.debuffColor or currentSettings.buffColor)
         if color then
-            self:SetStatusBarColor(color.r, color.g, color.b)
+            self:SetStatusBarColor(color.r, color.g, color.b, alpha)
         elseif filterType == "HARMFUL" then
-            self:SetStatusBarColor(0.8, 0.2, 0.2)
+            self:SetStatusBarColor(0.8, 0.2, 0.2, alpha)
         else
-            self:SetStatusBarColor(0.25, 0.55, 0.95)
+            self:SetStatusBarColor(0.25, 0.55, 0.95, alpha)
         end
     end
 
@@ -250,7 +251,8 @@ function RavenModernAuraBarMixin:OnUpdate(elapsed)
             local id = auraButton.auraInstanceID or (auraButton.auraData and auraButton.auraData.auraInstanceID)
             if id then
                 local dispelColor = C_UnitAuras.GetAuraDispelTypeColor(unit, id, currentSettings.dispelColorCurve)
-                self:SetStatusBarColor(dispelColor:GetRGB())
+                local r, g, b = dispelColor:GetRGB()
+                self:SetStatusBarColor(r, g, b, alpha)
             end
         end)
     end
@@ -499,6 +501,10 @@ local function buildGroupSettings(bg)
     settings.detectBuffs            = (bg.detectBuffs == true)
     settings.showWeaponEnchantments = (bg.showWeaponEnchantments == true)
 
+    if bg.useDefaultFontsAndTextures and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyFontsAndTextures then
+        MOD:CopyFontsAndTextures(MOD.db.global.Defaults, bg)
+    end
+    settings.fgAlpha = bg.fgAlpha
     local defaults = MOD.db and MOD.db.global or {}
     local function standardColor(name)
         return (not bg.useDefaultColors and bg[string.lower(name) .. "Color"]) or defaults["Default" .. name .. "Color"]
@@ -512,7 +518,7 @@ local function buildGroupSettings(bg)
             result:SetType(Enum.LuaCurveType.Step)
             local c = settings.buffColor
             for id = 0, 5 do
-                result:AddPoint(id, CreateColor(c.r, c.g, c.b, 1))
+                result:AddPoint(id, CreateColor(c.r, c.g, c.b, settings.fgAlpha or 1))
             end
             return result
         end)
@@ -527,9 +533,9 @@ local function buildGroupSettings(bg)
                 standardColor("Disease"), standardColor("Poison") }
             for id = 0, 4 do
                 local c = colors[id + 1] or settings.debuffColor
-                result:AddPoint(id, CreateColor(c.r, c.g, c.b, 1))
+                result:AddPoint(id, CreateColor(c.r, c.g, c.b, settings.fgAlpha or 1))
             end
-            result:AddPoint(5, CreateColor(settings.debuffColor.r, settings.debuffColor.g, settings.debuffColor.b, 1))
+            result:AddPoint(5, CreateColor(settings.debuffColor.r, settings.debuffColor.g, settings.debuffColor.b, settings.fgAlpha or 1))
             return result
         end)
         if ok then settings.dispelColorCurve = curve end
@@ -598,10 +604,6 @@ local function buildGroupSettings(bg)
     settings.dispelIconOffsetX = bg.dispelIconOffsetX
     settings.dispelIconOffsetY = bg.dispelIconOffsetY
     settings.dispelIconSize = bg.dispelIconSize
-    if bg.useDefaultFontsAndTextures and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyFontsAndTextures then
-        MOD:CopyFontsAndTextures(MOD.db.global.Defaults, bg)
-    end
-
     settings.labelAlign   = bg.labelAlign or "MIDDLE"
     settings.labelOffset  = bg.labelOffset or 0
     settings.labelInset   = bg.labelInset or 0
@@ -645,6 +647,10 @@ local function buildGroupSettings(bg)
 
     settings.texture     = bg.texture
     settings.bgtexture   = bg.bgtexture
+    settings.bgAlpha = bg.bgAlpha
+    settings.bgSaturation = bg.bgSaturation
+    settings.bgBrightness = bg.bgBrightness
+    settings.bgColor = bg.bgColors == "Custom" and bg.bgColor or nil
 
     -- sortMethod
     if bg.sor == "T" then
@@ -1534,6 +1540,8 @@ end
 -- Button / bar configuration
 -- ---------------------------------------------------------------------------
 
+local backgroundColorSelect
+
 local function ConfigureBarTextures(bar, settings)
     local button = bar:GetParent()
     if bar.__ravenDispelTexture and button.RemoveDispelTypeTexture then
@@ -1555,7 +1563,21 @@ local function ConfigureBarTextures(bar, settings)
         bar.bg = bg
     end
     bar.bg:SetTexture(bgTexture)
-    bar.bg:SetVertexColor(0, 0, 0, 0.5)
+    local color = settings and (settings.bgColor or (settings.filter == "HARMFUL" and settings.debuffColor or settings.buffColor))
+    local r, g, b = 0.5, 0.5, 0.5
+    if color then r, g, b = color.r, color.g, color.b end
+    local saturation = math.max(-1, math.min(1, settings and settings.bgSaturation or 0))
+    local brightness = math.max(-1, math.min(1, settings and settings.bgBrightness or 0)) / 2
+    if saturation ~= 0 or brightness ~= 0 then
+        backgroundColorSelect = backgroundColorSelect or CreateFrame("ColorSelect")
+        backgroundColorSelect:SetColorRGB(r, g, b)
+        local h, s, v = backgroundColorSelect:GetColorHSV()
+        s = saturation < 0 and s * (1 + saturation) or s + (1 - s) * saturation
+        v = brightness < 0 and v * (1 + brightness) or v + (1 - v) * brightness
+        backgroundColorSelect:SetColorHSV(h, s, v)
+        r, g, b = backgroundColorSelect:GetColorRGB()
+    end
+    bar.bg:SetVertexColor(r, g, b, settings and settings.bgAlpha or 0.65)
 
     local isHarmful = settings and settings.filter == "HARMFUL"
     local colorCurve
@@ -1565,7 +1587,7 @@ local function ConfigureBarTextures(bar, settings)
     end
     if settings and settings.isItemEnchantment and settings.buffColor then
         local color = settings.buffColor
-        bar:SetStatusBarColor(color.r, color.g, color.b)
+        bar:SetStatusBarColor(color.r, color.g, color.b, settings.fgAlpha or 1)
     end
     if barTex and colorCurve and not settings.isItemEnchantment
         and button.AddDispelTypeTexture and button.RemoveDispelTypeTexture
