@@ -1633,6 +1633,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
 
     local barWidth          = (settings and settings.barWidth)  or 160
     local barHeight         = (settings and settings.barHeight) or 20
+    local iconSize          = (settings and settings.iconSize)  or 40
     local showDuration      = not settings or settings.showDuration ~= false
     local fontSize          = (settings and settings.fontSize)  or 12
     local showCooldownClock = not settings or settings.showCooldownClock ~= false
@@ -1642,7 +1643,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     pcall(auraButton.SetSize, auraButton, barWidth, barHeight)
     auraButton.__ravenIsBar    = true
     auraButton.__ravenSettings = settings
-    auraButton.__ravenSize     = barHeight
+    auraButton.__ravenSize     = iconSize
 
     if not icon then
         icon = auraButton:CreateTexture(nil, "BACKGROUND")
@@ -1651,7 +1652,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
 
     if icon then
         icon:ClearAllPoints()
-        pcall(icon.SetSize, icon, barHeight, barHeight)
+        pcall(icon.SetSize, icon, iconSize, iconSize)
         if barIconPosition == "NONE" then
             local point = (settings and settings.dispelIconAnchor) or "TOPLEFT"
             icon:SetPoint(point, auraButton, point, 0, 0)
@@ -1670,12 +1671,12 @@ function MOD:ConfigureAuraBar(auraButton, settings)
     if border then
         border:ClearAllPoints()
         border:SetPoint("CENTER", icon, "CENTER")
-        border:SetSize(barHeight * 1.25, barHeight * 1.25)
+        border:SetSize(iconSize * 1.25, iconSize * 1.25)
         border:SetAlpha(0)
     end
     if dispelIcon then
         dispelIcon:ClearAllPoints()
-        local dispelSize = barHeight * ((settings and settings.dispelIconSize) or 50) / 100
+        local dispelSize = iconSize * ((settings and settings.dispelIconSize) or 50) / 100
         dispelIcon:SetSize(dispelSize, dispelSize)
         local point = (settings and settings.dispelIconAnchor) or "TOPLEFT"
         dispelIcon:SetPoint(point, icon, point, (settings and settings.dispelIconOffsetX) or -2, (settings and settings.dispelIconOffsetY) or 2)
@@ -1833,7 +1834,7 @@ function MOD:ConfigureAuraBar(auraButton, settings)
             else
                 b:SetAllPoints(icon)
                 if b.SetSize then
-                    pcall(b.SetSize, b, barHeight, barHeight)
+                    pcall(b.SetSize, b, iconSize, iconSize)
                 end
             end
         end
@@ -1870,13 +1871,13 @@ function MOD:ConfigureAuraBar(auraButton, settings)
         bar:SetPoint("RIGHT",  icon,       "LEFT",  -2,  0)
         bar:SetPoint("TOP",    auraButton, "TOP",    0,  0)
         bar:SetPoint("BOTTOM", auraButton, "BOTTOM", 0,  0)
-        pcall(bar.SetSize, bar, math.max(10, barWidth - barHeight - 2), barHeight)
+        pcall(bar.SetSize, bar, math.max(10, barWidth - iconSize - 2), barHeight)
     else
         bar:SetPoint("LEFT",   icon,       "RIGHT",  2,  0)
         bar:SetPoint("RIGHT",  auraButton, "RIGHT",  0,  0)
         bar:SetPoint("TOP",    auraButton, "TOP",    0,  0)
         bar:SetPoint("BOTTOM", auraButton, "BOTTOM", 0,  0)
-        pcall(bar.SetSize, bar, math.max(10, barWidth - barHeight - 2), barHeight)
+        pcall(bar.SetSize, bar, math.max(10, barWidth - iconSize - 2), barHeight)
     end
     local showBar = not settings or settings.showBar ~= false
     if showBar then
