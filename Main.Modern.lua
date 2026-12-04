@@ -18,6 +18,86 @@ MOD.isMoving = false
 MOD.isModernUI = true
 MOD.isVanilla = false
 
+function MOD:GetAssociatedSpellForBar(bar)
+    local bt = bar.barType
+    if bt == "Notification" then
+        local sp = bar.notifySpell
+        if not sp and not bar.unconditional and bar.action then
+            sp = MOD:GetConditionSpell(bar.action)
+        end
+        return sp
+    elseif bt == "Value" then
+        return bar.spell
+    end
+    return bar.action
+end
+
+function MOD:GetIconForBar(bar)
+    local sp = MOD:GetAssociatedSpellForBar(bar)
+    if sp then return MOD:GetIcon(sp) end
+    return nil
+end
+
+function MOD:GetSpellColorForBar(bar)
+    local c = bar.color
+    local sp = MOD:GetAssociatedSpellForBar(bar)
+    local spc = sp and MOD:GetColor(sp, bar.spellID)
+    if bar.barType == "Notification" then
+        if bar.notColor then return c end
+        return spc or c
+    end
+    return c or spc
+end
+
+function MOD:SetSpellColorForBar(bar, r, g, b, a)
+    local c = bar.color
+    if c then
+        c.r, c.g, c.b, c.a = r, g, b, a
+        return
+    end
+    local bt = bar.barType
+    local typeCheck = (bt == "Buff") or (bt == "Debuff") or (bt == "Cooldown")
+    if typeCheck and not bar.colorLink then
+        local sp = MOD:GetAssociatedSpellForBar(bar)
+        if sp then c = MOD:GetColor(sp, bar.spellID) end
+        if c then
+            c.r, c.g, c.b, c.a = r, g, b, a
+            return
+        end
+        c = { r = r, g = g, b = b, a = a }
+        if sp then
+            MOD:SetColor(sp, c)
+        else
+            bar.color = c
+        end
+    else
+        bar.color = { r = r, g = g, b = b, a = a }
+    end
+end
+
+function MOD:ResetSpellColorForBar(bar)
+    bar.color = nil
+    local bt = bar.barType
+    local typeCheck = (bt == "Buff") or (bt == "Debuff") or (bt == "Cooldown")
+    if typeCheck and not bar.colorLink then
+        local sp = MOD:GetAssociatedSpellForBar(bar)
+        if sp then MOD:ResetColor(sp) end
+    end
+end
+
+function MOD:LinkSpellColorForBar(bar)
+    local c = MOD:GetSpellColorForBar(bar)
+    if not bar.colorLink then
+        if c and bar.color then
+            local d = bar.color
+            c.r, c.g, c.b, c.a = d.r, d.g, d.b, d.a
+        end
+        bar.color = nil
+    elseif c then
+        bar.color = { r = c.r, g = c.g, b = c.b, a = c.a }
+    end
+end
+
 function MOD:ResolveSpellIDs(spell)
     local id = self:ResolveSpellID(spell)
     if type(spell) ~= "string" or spell:match("^#%d+$") or tonumber(spell) then
