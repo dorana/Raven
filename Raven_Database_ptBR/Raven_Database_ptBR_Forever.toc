@@ -4,4 +4,12 @@
 ## Version: @project-version@
 ## Dependencies: Raven, Raven_Database
 Bootstrap.lua
-Data\Forever\spells_ptBR.lua
+Data\Forever\Arcane.lua
+Data\Forever\Fire.lua
+Data\Forever\Frost.lua
+Data\Forever\Holy.lua
+Data\Forever\itemEffects.lua
+Data\Forever\Nature.lua
+Data\Forever\Physical.lua
+Data\Forever\Shadow.lua
+Data\Forever\Unknown.lua
