@@ -1,2 +1,3 @@
 local _, database = ...
 setmetatable(database, { __index = Raven.SpellDatabase })
+database.spellDataLoaded = database.locale ~= "zhCN"
