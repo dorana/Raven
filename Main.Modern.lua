@@ -646,7 +646,9 @@ local function buildGroupSettings(bg)
     settings.iconThick   = bg.iconThick
     settings.iconMono    = bg.iconMono
     settings.iconSpecial = bg.iconSpecial
-    settings.iconAlign   = bg.iconAlign
+    settings.iconAlign   = bg.iconAlign or "CENTER"
+    settings.iconInset   = bg.iconInset or 0
+    settings.iconOffset  = bg.iconOffset or 0
 
     settings.texture     = bg.texture
     settings.bgtexture   = bg.bgtexture
@@ -1548,14 +1550,20 @@ local backgroundColorSelect
 local function ConfigureCountText(auraButton, icon, settings, iconVisible)
     if not auraButton.CountText then
         local countText = auraButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
-        countText:SetJustifyH("RIGHT")
         auraButton.CountText = countText
     end
     local countText = auraButton.CountText
+    local align = (settings and settings.iconAlign) or "CENTER"
     if icon then
+        local inset = (settings and settings.iconInset) or 0
+        local offset = (settings and settings.iconOffset) or 0
+        local anchor = align == "LEFT" and "BOTTOMLEFT" or align == "RIGHT" and "BOTTOMRIGHT" or "BOTTOM"
+        local horizontalInset = align == "RIGHT" and -inset or inset
         countText:ClearAllPoints()
-        countText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+        countText:SetPoint(anchor, icon, anchor, horizontalInset, offset)
     end
+    countText:SetJustifyH(align)
+    countText:SetJustifyV("BOTTOM")
     local media = LibStub("LibSharedMedia-3.0", true)
     local fontFile = media and settings and settings.iconFont and media:Fetch("font", settings.iconFont)
     if not fontFile or fontFile == "" then
