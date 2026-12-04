@@ -1129,6 +1129,9 @@ end
 
 function MOD:OnEnable()
     self:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
+    self:RegisterEvent("SPELL_UPDATE_CHARGES")
+    self:RegisterEvent("SPELLS_CHANGED")
     self:RegisterEvent("PLAYER_TARGET_CHANGED")
     self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
     self:RegisterEvent("PLAYER_FOCUS_CHANGED")
@@ -1186,6 +1189,17 @@ end
 
 function MOD:OnUnitAura(event, unit)
 end
+
+function MOD:SPELL_UPDATE_COOLDOWN()
+    for _, container in pairs(self.containers) do
+        for _, button in ipairs(container.cooldownButtons or {}) do
+            button:UpdateCooldown()
+        end
+    end
+end
+
+MOD.SPELL_UPDATE_CHARGES = MOD.SPELL_UPDATE_COOLDOWN
+MOD.SPELLS_CHANGED = MOD.SPELL_UPDATE_COOLDOWN
 
 function MOD:PLAYER_REGEN_DISABLED()
     if self.isMoving then
@@ -2792,7 +2806,7 @@ function MOD:ConfigureContainerButtons(container, settings)
 
         if settings.customBars and type(settings.customBars) == "table" then
             for _, bar in pairs(settings.customBars) do
-                if type(bar) == "table" and bar.enableBar ~= false then
+                if type(bar) == "table" and bar.enableBar ~= false and (bar.barType == "Buff" or bar.barType == "Debuff" or bar.barType == "HELPFUL" or bar.barType == "HARMFUL") then
                     local ids = MOD:ResolveCustomBarSpellIDs(bar)
                     for _, spellId in ipairs(ids) do
                         if bar.barType == "Debuff" or bar.barType == "HARMFUL" then
@@ -2841,10 +2855,12 @@ function MOD:ConfigureContainerButtons(container, settings)
                         { key = container.groupName .. "_HELPFUL", filter = "HELPFUL" },
                         { key = container.groupName .. "_HARMFUL", filter = "HARMFUL" },
                     }
-                else
+                elseif settings.detectBuffs or settings.detectDebuffs then
                     groupsToAdd = {
                         { key = container.groupName, filter = settings.filter },
                     }
+                else
+                    groupsToAdd = {}
                 end
 
         for _, entry in ipairs(groupsToAdd) do
@@ -2881,6 +2897,103 @@ end
 -- ---------------------------------------------------------------------------
 -- UpdateContainers — iterates BarGroups and rebuilds all containers
 -- ---------------------------------------------------------------------------
+
+local function ConfigureCooldownButtons(container, settings, bg)
+    local spells, seen = {}, {}
+    local function addSpell(spell, label, order)
+        local id = MOD:ResolveSpellID(spell)
+        if id and not seen[id] then
+            seen[id] = true
+            spells[#spells + 1] = { id = id, label = label, order = order or 0 }
+        end
+    end
+    if settings.isCustom then
+        for _, bar in pairs(settings.customBars or {}) do
+            if type(bar) == "table" and bar.enableBar ~= false and bar.barType == "Cooldown" then
+                addSpell(bar.action, bar.barLabel, tonumber(bar.sorder))
+            end
+        end
+    elseif bg.detectCooldowns and bg.showCooldown then
+        local function addList(list)
+            for spell, value in pairs(list or {}) do
+                if value then addSpell(spell) end
+            end
+        end
+        addList(bg.filterCooldownList)
+        for i = 1, 5 do
+            local suffix = i == 1 and "" or tostring(i)
+            local name = bg["filterCooldownTable" .. suffix]
+            if bg["filterCooldownSpells" .. suffix] and name then
+                addList(MOD.db.global.SpellLists and MOD.db.global.SpellLists[name])
+            end
+        end
+    end
+    table.sort(spells, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return a.id < b.id
+    end)
+
+    container.cooldownButtons = {}
+    local width = settings.showAsBars and settings.barWidth or settings.iconSize
+    local height = settings.showAsBars and settings.barHeight or settings.iconSize
+    local wrap = settings.aurasPerRow > 0 and settings.aurasPerRow or math.max(#spells, 1)
+    local vertical = settings.orientation == "vertical"
+    local xSign = settings.growDirection and 1 or -1
+    local ySign = settings.wrapDirection and 1 or -1
+    local mixed = settings.detectBuffs or settings.detectDebuffs or settings.showWeaponEnchantments
+    if settings.isCustom then
+        for _, bar in pairs(settings.customBars or {}) do
+            if type(bar) == "table" and bar.enableBar ~= false and (bar.barType == "Buff" or bar.barType == "Debuff") then mixed = true end
+        end
+    end
+    for index, spell in ipairs(spells) do
+        local button = CreateFrame("Frame", nil, container)
+        button:SetSize(width, height)
+        local primary, secondary = (index - 1) % wrap, math.floor((index - 1) / wrap)
+        local x = vertical and secondary or primary
+        local y = vertical and primary or secondary
+        if mixed then y = y + (settings.maxAuras or 10) end
+        button:SetPoint(settings.anchor, container, settings.anchor, xSign * x * (width + settings.spacing), ySign * y * (height + settings.rowSpacing))
+        local icon = button:CreateTexture(nil, "ARTWORK")
+        local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell.id)
+        icon:SetTexture(info and info.iconID or 134400)
+        if settings.showAsBars then
+            icon:SetSize(height, height)
+            icon:SetPoint("LEFT")
+            local bar = CreateFrame("StatusBar", nil, button)
+            bar:SetPoint("TOPLEFT", icon, "TOPRIGHT", 2, 0)
+            bar:SetPoint("BOTTOMRIGHT")
+            bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+            bar:SetStatusBarColor(0.25, 0.55, 0.95, settings.fgAlpha or 1)
+            local label = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            label:SetPoint("LEFT", 4, 0)
+            label:SetText(spell.label or (info and info.name) or tostring(spell.id))
+            button.timerBar = bar
+        else
+            icon:SetAllPoints(button)
+        end
+        local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+        cooldown:SetAllPoints(icon)
+        cooldown:SetHideCountdownNumbers(settings.showDuration == false)
+        button.cooldown = cooldown
+        button.spellID = spell.id
+        function button:UpdateCooldown()
+            if not C_Spell or not C_Spell.GetSpellCooldownDuration then return end
+            local duration = C_Spell.GetSpellCooldownDuration(self.spellID, true)
+            if duration then
+                self.cooldown:SetCooldownFromDurationObject(duration, true)
+                if self.timerBar and self.timerBar.SetTimerDuration then
+                    self.timerBar:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.RemainingTime)
+                end
+            else
+                self.cooldown:Clear()
+                if self.timerBar then self.timerBar:SetMinMaxValues(0, 1); self.timerBar:SetValue(0) end
+            end
+        end
+        container.cooldownButtons[#container.cooldownButtons + 1] = button
+        button:UpdateCooldown()
+    end
+end
 
 function MOD:UpdateContainers(groupName)
     if not self.db or not self.db.profile or not self.db.profile.BarGroups or type(self.db.profile.BarGroups) ~= "table" then
@@ -3017,6 +3130,7 @@ function MOD:UpdateContainers(groupName)
                 container:SetPoint(anchorPoint, UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
 
                 self:ConfigureContainerButtons(container, settings)
+                ConfigureCooldownButtons(container, settings, bg)
                 self:UpdateDummyAuras(name, container, settings)
 
                 container:Show()
