@@ -1190,11 +1190,12 @@ end
 function MOD:OnUnitAura(event, unit)
 end
 
-function MOD:SPELL_UPDATE_COOLDOWN()
+function MOD:SPELL_UPDATE_COOLDOWN(event)
     for _, container in pairs(self.containers) do
         for _, button in ipairs(container.cooldownButtons or {}) do
-            button:UpdateCooldown()
+            button:UpdateCooldown(event == "SPELL_UPDATE_COOLDOWN")
         end
+        if container.LayoutCooldownButtons then container:LayoutCooldownButtons() end
     end
 end
 
@@ -2900,8 +2901,9 @@ end
 
 local function ConfigureCooldownButtons(container, settings, bg)
     local spells, seen = {}, {}
-    local function addSpell(spell, label, order)
+    local function addSpell(spell, label, order, fallback)
         local id = MOD:ResolveSpellID(spell)
+        if not id and type(fallback) == "number" and fallback > 0 then id = fallback end
         if id and not seen[id] then
             seen[id] = true
             spells[#spells + 1] = { id = id, label = label, order = order or 0 }
@@ -2916,7 +2918,7 @@ local function ConfigureCooldownButtons(container, settings, bg)
     elseif bg.detectCooldowns and bg.showCooldown then
         local function addList(list)
             for spell, value in pairs(list or {}) do
-                if value then addSpell(spell) end
+                if value then addSpell(spell, nil, nil, value) end
             end
         end
         addList(bg.filterCooldownList)
@@ -2946,14 +2948,24 @@ local function ConfigureCooldownButtons(container, settings, bg)
             if type(bar) == "table" and bar.enableBar ~= false and (bar.barType == "Buff" or bar.barType == "Debuff") then mixed = true end
         end
     end
-    for index, spell in ipairs(spells) do
+    function container:LayoutCooldownButtons()
+        local visible = 0
+        for _, button in ipairs(self.cooldownButtons) do
+            button:SetShown(button.cooldownActive)
+            if button.cooldownActive then
+                local primary, secondary = visible % wrap, math.floor(visible / wrap)
+                local x = vertical and secondary or primary
+                local y = vertical and primary or secondary
+                if mixed then y = y + (settings.maxAuras or 10) end
+                button:ClearAllPoints()
+                button:SetPoint(settings.anchor, self, settings.anchor, xSign * x * (width + settings.spacing), ySign * y * (height + settings.rowSpacing))
+                visible = visible + 1
+            end
+        end
+    end
+    for _, spell in ipairs(spells) do
         local button = CreateFrame("Frame", nil, container)
         button:SetSize(width, height)
-        local primary, secondary = (index - 1) % wrap, math.floor((index - 1) / wrap)
-        local x = vertical and secondary or primary
-        local y = vertical and primary or secondary
-        if mixed then y = y + (settings.maxAuras or 10) end
-        button:SetPoint(settings.anchor, container, settings.anchor, xSign * x * (width + settings.spacing), ySign * y * (height + settings.rowSpacing))
         local icon = button:CreateTexture(nil, "ARTWORK")
         local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell.id)
         icon:SetTexture(info and info.iconID or 134400)
@@ -2977,9 +2989,15 @@ local function ConfigureCooldownButtons(container, settings, bg)
         cooldown:SetHideCountdownNumbers(settings.showDuration == false)
         button.cooldown = cooldown
         button.spellID = spell.id
-        function button:UpdateCooldown()
-            if not C_Spell or not C_Spell.GetSpellCooldownDuration then return end
+        function button:UpdateCooldown(checkGCD)
+            if not C_Spell or not C_Spell.GetSpellCooldownDuration or not C_Spell.GetSpellCooldown then
+                self.cooldownActive = false
+                return
+            end
+            local info = C_Spell.GetSpellCooldown(self.spellID)
             local duration = C_Spell.GetSpellCooldownDuration(self.spellID, true)
+            if checkGCD then self.cooldownOnGCD = info and info.isOnGCD end
+            self.cooldownActive = info and info.isActive and not self.cooldownOnGCD and duration ~= nil or false
             if duration then
                 self.cooldown:SetCooldownFromDurationObject(duration, true)
                 if self.timerBar and self.timerBar.SetTimerDuration then
@@ -2993,6 +3011,7 @@ local function ConfigureCooldownButtons(container, settings, bg)
         container.cooldownButtons[#container.cooldownButtons + 1] = button
         button:UpdateCooldown()
     end
+    container:LayoutCooldownButtons()
 end
 
 function MOD:UpdateContainers(groupName)

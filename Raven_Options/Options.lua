@@ -1872,6 +1872,7 @@ local function ResetBarGroupFilter(actionType)
 		local listName, selectName = "filter" .. actionType .. "List", "filter" .. actionType .. "Selection"
 		n[listName] = nil
 		n[selectName] = nil
+		ReloadBarGroup(n, "filter")
 	end
 end
 
@@ -15196,7 +15197,7 @@ MOD.OptionsTable = {
 							type = "description",
 							order = 0,
 							hidden = function() return not MOD.isModernUI end,
-							name = "Modern cooldown prototype: enable Auto Cooldowns and White List, then add spells to the filter list. Spell slots remain visible when ready; other cooldown filters and charge timers are not supported yet.",
+							name = "Modern cooldown prototype: enable Auto Cooldowns and White List, then add spells to the filter list. Ready spells are hidden; other cooldown filters and charge timers are not supported yet.",
 						},
 						EnableGroup = {
 							type = "group",
