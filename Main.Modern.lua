@@ -3012,6 +3012,27 @@ local function ConfigureCooldownButtons(container, settings, bg)
         button:UpdateCooldown()
     end
     container:LayoutCooldownButtons()
+    if #spells > 0 then
+        local watcher = CreateFrame("Frame", nil, container)
+        local elapsedTime = 0
+        watcher:SetScript("OnUpdate", function(_, elapsed)
+            elapsedTime = elapsedTime + elapsed
+            if elapsedTime < 0.2 then return end
+            elapsedTime = 0
+            if not C_Spell or not C_Spell.GetSpellCooldown then return end
+            local changed = false
+            for _, button in ipairs(container.cooldownButtons) do
+                if button.cooldownActive then
+                    local info = C_Spell.GetSpellCooldown(button.spellID)
+                    if not info or not info.isActive then
+                        button.cooldownActive = false
+                        changed = true
+                    end
+                end
+            end
+            if changed then container:LayoutCooldownButtons() end
+        end)
+    end
 end
 
 function MOD:UpdateContainers(groupName)
