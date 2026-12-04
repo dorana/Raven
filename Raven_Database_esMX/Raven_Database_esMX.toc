@@ -5,3 +5,23 @@
 ## Dependencies: Raven, Raven_Database
 Bootstrap.lua
 Data\Midnight\spells_esMX.lua
+Data\Midnight\spells_esMX_02.lua
+Data\Midnight\spells_esMX_03.lua
+Data\Midnight\spells_esMX_04.lua
+Data\Midnight\spells_esMX_05.lua
+Data\Midnight\spells_esMX_06.lua
+Data\Midnight\spells_esMX_07.lua
+Data\Midnight\spells_esMX_08.lua
+Data\Midnight\spells_esMX_09.lua
+Data\Midnight\spells_esMX_10.lua
+Data\Midnight\spells_esMX_11.lua
+Data\Midnight\spells_esMX_12.lua
+Data\Midnight\spells_esMX_13.lua
+Data\Midnight\spells_esMX_14.lua
+Data\Midnight\spells_esMX_15.lua
+Data\Midnight\spells_esMX_16.lua
+Data\Midnight\spells_esMX_17.lua
+Data\Midnight\spells_esMX_18.lua
+Data\Midnight\spells_esMX_19.lua
+Data\Midnight\spells_esMX_20.lua
+Data\Midnight\spells_esMX_21.lua

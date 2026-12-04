@@ -5,3 +5,22 @@
 ## Dependencies: Raven, Raven_Database
 Bootstrap.lua
 Data\Midnight\spells_koKR.lua
+Data\Midnight\spells_koKR_02.lua
+Data\Midnight\spells_koKR_03.lua
+Data\Midnight\spells_koKR_04.lua
+Data\Midnight\spells_koKR_05.lua
+Data\Midnight\spells_koKR_06.lua
+Data\Midnight\spells_koKR_07.lua
+Data\Midnight\spells_koKR_08.lua
+Data\Midnight\spells_koKR_09.lua
+Data\Midnight\spells_koKR_10.lua
+Data\Midnight\spells_koKR_11.lua
+Data\Midnight\spells_koKR_12.lua
+Data\Midnight\spells_koKR_13.lua
+Data\Midnight\spells_koKR_14.lua
+Data\Midnight\spells_koKR_15.lua
+Data\Midnight\spells_koKR_16.lua
+Data\Midnight\spells_koKR_17.lua
+Data\Midnight\spells_koKR_18.lua
+Data\Midnight\spells_koKR_19.lua
+Data\Midnight\spells_koKR_20.lua

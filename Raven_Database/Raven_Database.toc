@@ -6,3 +6,23 @@
 ## Dependencies: Raven
 Raven_db.lua
 Data\Midnight\spells_enUS.lua
+Data\Midnight\spells_enUS_02.lua
+Data\Midnight\spells_enUS_03.lua
+Data\Midnight\spells_enUS_04.lua
+Data\Midnight\spells_enUS_05.lua
+Data\Midnight\spells_enUS_06.lua
+Data\Midnight\spells_enUS_07.lua
+Data\Midnight\spells_enUS_08.lua
+Data\Midnight\spells_enUS_09.lua
+Data\Midnight\spells_enUS_10.lua
+Data\Midnight\spells_enUS_11.lua
+Data\Midnight\spells_enUS_12.lua
+Data\Midnight\spells_enUS_13.lua
+Data\Midnight\spells_enUS_14.lua
+Data\Midnight\spells_enUS_15.lua
+Data\Midnight\spells_enUS_16.lua
+Data\Midnight\spells_enUS_17.lua
+Data\Midnight\spells_enUS_18.lua
+Data\Midnight\spells_enUS_19.lua
+Data\Midnight\spells_enUS_20.lua
+Data\Midnight\spells_enUS_21.lua
