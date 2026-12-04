@@ -2938,14 +2938,29 @@ local function ConfigureCooldownButtons(container, settings, bg)
     container.cooldownButtons = {}
     local width = settings.showAsBars and settings.barWidth or settings.iconSize
     local height = settings.showAsBars and settings.barHeight or settings.iconSize
+    local layoutHeight = height
+    if not settings.showAsBars and settings.showMiniBar then
+        layoutHeight = height + (tonumber(settings.miniBarHeight or (settings.barHeight and settings.barHeight > 0 and settings.barHeight <= 40 and settings.barHeight)) or 8) + (tonumber(settings.miniBarGap) or 2)
+    end
     local wrap = settings.aurasPerRow > 0 and settings.aurasPerRow or math.max(#spells, 1)
     local vertical = settings.orientation == "vertical"
     local xSign = settings.growDirection and 1 or -1
     local ySign = settings.wrapDirection and 1 or -1
-    local mixed = settings.detectBuffs or settings.detectDebuffs or settings.showWeaponEnchantments
+    local mixed = settings.detectBuffs or settings.detectDebuffs or settings.showWeaponEnchantments or (settings.customAuras and #settings.customAuras > 0)
     if settings.isCustom then
         for _, bar in pairs(settings.customBars or {}) do
-            if type(bar) == "table" and bar.enableBar ~= false and (bar.barType == "Buff" or bar.barType == "Debuff") then mixed = true end
+            if type(bar) == "table" and bar.enableBar ~= false and (bar.barType == "Buff" or bar.barType == "Debuff" or bar.barType == "HELPFUL" or bar.barType == "HARMFUL") then mixed = true end
+        end
+    end
+    local relativePoint = settings.anchor
+    local offsetX, offsetY = 0, 0
+    if mixed then
+        if vertical then
+            relativePoint = settings.anchor:gsub(settings.growDirection and "LEFT" or "RIGHT", settings.growDirection and "RIGHT" or "LEFT")
+            offsetX = xSign * settings.spacing
+        else
+            relativePoint = settings.anchor:gsub(settings.wrapDirection and "BOTTOM" or "TOP", settings.wrapDirection and "TOP" or "BOTTOM")
+            offsetY = ySign * settings.rowSpacing
         end
     end
     function container:LayoutCooldownButtons()
@@ -2956,9 +2971,8 @@ local function ConfigureCooldownButtons(container, settings, bg)
                 local primary, secondary = visible % wrap, math.floor(visible / wrap)
                 local x = vertical and secondary or primary
                 local y = vertical and primary or secondary
-                if mixed then y = y + (settings.maxAuras or 10) end
                 button:ClearAllPoints()
-                button:SetPoint(settings.anchor, self, settings.anchor, xSign * x * (width + settings.spacing), ySign * y * (height + settings.rowSpacing))
+                button:SetPoint(settings.anchor, self, relativePoint, offsetX + xSign * x * (width + settings.spacing), offsetY + ySign * y * (layoutHeight + settings.rowSpacing))
                 visible = visible + 1
             end
         end
