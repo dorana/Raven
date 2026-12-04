@@ -1331,6 +1331,10 @@ end
 -- Bar group management and lifecycle (Classic compatibility interface)
 -- ---------------------------------------------------------------------------
 
+function MOD:ForceUpdate()
+    self:UpdateContainers()
+end
+
 function MOD:InitializeBars()
     if not self.db or not self.db.profile or not self.db.profile.BarGroups then return end
     if self.db.profile.enabled == false then return end
@@ -2979,29 +2983,23 @@ local function ConfigureCooldownButtons(container, settings, bg)
     end
     for _, spell in ipairs(spells) do
         local button = CreateFrame("Frame", nil, container)
-        button:SetSize(width, height)
-        local icon = button:CreateTexture(nil, "ARTWORK")
+        button.Icon = button:CreateTexture(nil, "ARTWORK")
         local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell.id)
-        icon:SetTexture(info and info.iconID or 134400)
+        button.Icon:SetTexture(info and info.iconID or 134400)
         if settings.showAsBars then
-            icon:SetSize(height, height)
-            icon:SetPoint("LEFT")
-            local bar = CreateFrame("StatusBar", nil, button)
-            bar:SetPoint("TOPLEFT", icon, "TOPRIGHT", 2, 0)
-            bar:SetPoint("BOTTOMRIGHT")
-            bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-            bar:SetStatusBarColor(0.25, 0.55, 0.95, settings.fgAlpha or 1)
-            local label = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            label:SetPoint("LEFT", 4, 0)
-            label:SetText(spell.label or (info and info.name) or tostring(spell.id))
-            button.timerBar = bar
+            MOD:ConfigureAuraBar(button, settings)
         else
-            icon:SetAllPoints(button)
+            MOD:ConfigureAuraButton(button, settings)
         end
-        local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
-        cooldown:SetAllPoints(icon)
-        cooldown:SetHideCountdownNumbers(settings.showDuration == false)
-        button.cooldown = cooldown
+        if button.RavenNameText then
+            button.RavenNameText:SetText(spell.label or (info and info.name) or tostring(spell.id))
+        end
+        button.cooldown = button.Cooldown
+        button.cooldown:ClearAllPoints()
+        button.cooldown:SetAllPoints(button.Icon)
+        button.cooldown:SetHideCountdownNumbers(settings.showDuration == false)
+        button.timerBar = settings.showAsBars and button.Bar or button.MiniBar
+        if button.timerBar then button.timerBar.__ravenNativeFill = true end
         button.spellID = spell.id
         function button:UpdateCooldown(checkGCD)
             if not C_Spell or not C_Spell.GetSpellCooldownDuration or not C_Spell.GetSpellCooldown then
@@ -3015,7 +3013,8 @@ local function ConfigureCooldownButtons(container, settings, bg)
             if duration then
                 self.cooldown:SetCooldownFromDurationObject(duration, true)
                 if self.timerBar and self.timerBar.SetTimerDuration then
-                    self.timerBar:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.RemainingTime)
+                    local direction = settings.fillBars and Enum.StatusBarTimerDirection.ElapsedTime or Enum.StatusBarTimerDirection.RemainingTime
+                    self.timerBar:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, direction)
                 end
             else
                 self.cooldown:Clear()
@@ -3543,6 +3542,10 @@ function MOD:SoftRefreshGroup(groupName)
                       and self.db.profile.BarGroups[groupName]
     local container = self.containers and self.containers[groupName]
     if not bg or not container then return end
+    if container.cooldownButtons and #container.cooldownButtons > 0 then
+        self:UpdateContainers(groupName)
+        return
+    end
     local settings = buildGroupSettings(bg)
     local isBar    = settings.showAsBars
     container:ClearAllPoints()
