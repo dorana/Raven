@@ -128,13 +128,17 @@ function MOD:ResolveCustomBarSpellIDs(bar)
     return bar.resolvedSpellIds
 end
 
+local function getRuntimeSpellIDLists(self)
+    if not self.runtimeSpellIDLists then
+        self.runtimeSpellIDLists = {}
+    end
+    return self.runtimeSpellIDLists
+end
+
 local function rebuildSpellIDList(self, listName)
-    local profile = self.db.profile
-    profile.SpellIDLists = profile.SpellIDLists or {}
-    profile.SpellLists = profile.SpellIDLists
-    profile.SpellIDs = profile.SpellIDLists
-    local ids = profile.SpellIDLists[listName] or {}
-    profile.SpellIDLists[listName] = ids
+    local runtimeLists = getRuntimeSpellIDLists(self)
+    local ids = runtimeLists[listName] or {}
+    runtimeLists[listName] = ids
     for id in pairs(ids) do ids[id] = nil end
     local list = self.db.global and self.db.global.SpellLists and self.db.global.SpellLists[listName]
     if type(list) ~= "table" then return end
@@ -147,17 +151,32 @@ local function rebuildSpellIDList(self, listName)
     end
 end
 
-function MOD:ResolveAllSpellLists()
-    if not self.db or not self.db.profile then return end
-    local lists = self.db.global and self.db.global.SpellLists
-    if lists then
-        for name in pairs(lists) do rebuildSpellIDList(self, name) end
+function MOD:GetSpellIDList(listName)
+    if not listName then return nil end
+    local runtimeLists = getRuntimeSpellIDLists(self)
+    if not runtimeLists[listName] then
+        rebuildSpellIDList(self, listName)
     end
+    return runtimeLists[listName]
 end
 
-function MOD:UpdateSpellIDList(listName, spellKey, added)
-    if not self.db or not self.db.profile or not listName then return end
-    rebuildSpellIDList(self, listName)
+function MOD:ResolveAllSpellLists()
+    if not self.db then return end
+    local runtimeLists = getRuntimeSpellIDLists(self)
+    for k in pairs(runtimeLists) do runtimeLists[k] = nil end
+end
+
+function MOD:UpdateSpellIDList(listName, _spellKey, _added)
+    if not self.db or not listName then return end
+    local runtimeLists = getRuntimeSpellIDLists(self)
+    runtimeLists[listName] = nil
+    if self.UpdateContainers then self:UpdateContainers() end
+end
+
+function MOD:ResetSpellIDList(listName)
+    if not listName then return end
+    local runtimeLists = getRuntimeSpellIDLists(self)
+    runtimeLists[listName] = nil
     if self.UpdateContainers then self:UpdateContainers() end
 end
 
@@ -1204,6 +1223,11 @@ end
 
 function MOD:OnInitialize()
     MOD:InitializeProfile()
+    if MOD.db and MOD.db.profile then
+        MOD.db.profile.SpellIDLists = nil
+        MOD.db.profile.SpellLists = nil
+        MOD.db.profile.SpellIDs = nil
+    end
     MOD:InitializeLDB()
 end
 
