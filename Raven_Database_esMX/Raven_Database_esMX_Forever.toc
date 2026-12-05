@@ -3,6 +3,7 @@
 ## Author: Dorana
 ## Version: @project-version@
 ## Dependencies: Raven, Raven_Database
+## LoadOnDemand: 1
 Bootstrap.lua
 Data\Forever\Arcane.lua
 Data\Forever\Fire.lua

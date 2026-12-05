@@ -3,6 +3,7 @@
 ## Notes: Spell data for Raven
 ## Author: Dorana
 ## Version: @project-version@
+## LoadOnDemand: 1
 ## Dependencies: Raven
 Raven_db.lua
 Data\Forever\Arcane.lua
