@@ -13,11 +13,11 @@
 ## X-Wago-ID: Q6aEWg6W
 
 #@no-lib-strip@
-embeds.xml
+# embeds.xml
 #@end-no-lib-strip@
 
 Localizations\enUS.lua
-Localizations\ruRU.lua
+Localizations\Loader.lua
 
 Main.lua
 Modern.xml

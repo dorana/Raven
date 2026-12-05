@@ -1,0 +1,8 @@
+## Interface: 120105 16001
+## Title: Raven Localization ruRU
+## Notes: Russian locale for Raven
+## Author: Tomber, Dicebar, Dorana
+## Version: @project-version@
+## LoadOnDemand: 1
+## Dependencies: Raven
+ruRU.lua
