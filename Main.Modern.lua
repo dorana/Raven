@@ -1313,7 +1313,8 @@ function MOD:OnInitialize()
 end
 
 function MOD:OnEnable()
-    self:RegisterEvent("PLAYER_REGEN_DISABLED")
+    --self:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self:RegisterEvent("LOADING_SCREEN_DISABLED")
     self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     self:RegisterEvent("SPELL_UPDATE_CHARGES")
     self:RegisterEvent("SPELLS_CHANGED")
@@ -1378,6 +1379,12 @@ end
 function MOD:OnUnitAura(event, unit)
 end
 
+function MOD:LOADING_SCREEN_DISABLED()
+    C_Timer.After(2, function()
+        pcall(function() self:UpdateContainers() end)
+    end)    
+end
+
 function MOD:SPELL_UPDATE_COOLDOWN(event)
     for _, container in pairs(self.containers) do
         for _, button in ipairs(container.cooldownButtons or {}) do
@@ -1390,13 +1397,13 @@ end
 MOD.SPELL_UPDATE_CHARGES = MOD.SPELL_UPDATE_COOLDOWN
 MOD.SPELLS_CHANGED = MOD.SPELL_UPDATE_COOLDOWN
 
-function MOD:PLAYER_REGEN_DISABLED()
-    if self.isMoving then
-        self:SetMoveMode(false)
-    else
-        self:LockBarGroups(true)
-    end
-end
+--function MOD:PLAYER_REGEN_DISABLED()
+--    if self.isMoving then
+--        self:SetMoveMode(false)
+--    else
+--        self:LockBarGroups(true)
+--    end
+--end
 
 local function refreshContainersForUnit(self, unit)
     if not self.db or not self.db.profile or not self.db.profile.BarGroups or type(self.db.profile.BarGroups) ~= "table" then return end
@@ -1931,6 +1938,7 @@ end
 
 function MOD:ConfigureAuraBar(auraButton, settings)
     if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) or auraButton.__ravenConfiguring then return end
+    if auraButton.CountText and auraButton.CountText.IsForbidden and auraButton.CountText:IsForbidden() then return end
     local icon, canConfigure = GetConfigurableAuraIcon(auraButton)
     if not canConfigure then return end
     auraButton.__ravenConfiguring = true
@@ -2372,6 +2380,7 @@ end
 
 function MOD:ConfigureAuraButton(auraButton, sizeOrSettings, maybeSettings)
     if not auraButton or (auraButton.IsForbidden and auraButton:IsForbidden()) or auraButton.__ravenConfiguring then return end
+    if auraButton.CountText and auraButton.CountText.IsForbidden and auraButton.CountText:IsForbidden() then return end
     local icon, canConfigure = GetConfigurableAuraIcon(auraButton)
     if not canConfigure then return end
     auraButton.__ravenConfiguring = true
