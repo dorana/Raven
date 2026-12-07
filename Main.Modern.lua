@@ -687,6 +687,7 @@ local function buildGroupSettings(bg)
     settings.showDuration      = dimensionSource[dimensionPrefix .. "hideValue"] ~= true
     settings.showCooldownClock = dimensionSource[dimensionPrefix .. "hideClock"] ~= true
     settings.showDummyAuras    = (bg.showDummyAuras == true)
+    settings.testTimers        = bg.testTimers
     settings.showLabel         = dimensionSource[dimensionPrefix .. "hideLabel"] ~= true
     settings.showCount         = bg.hideCount ~= true
     settings.showBar           = showBar
@@ -913,6 +914,19 @@ function MOD:SafeRenderDummy(dummyButton, auraData, settings)
             end
         end
 
+        local showCooldownClock = not settings or settings.showCooldownClock ~= false
+        if dummyButton.Cooldown then
+            if showCooldownClock and type(duration) == "number" and duration > 0 and type(expiration) == "number" then
+                local now   = (GetTime and GetTime()) or 0
+                local start = now - (duration - expiration)
+                dummyButton.Cooldown:SetCooldown(start, duration)
+                dummyButton.Cooldown:Show()
+            else
+                dummyButton.Cooldown:Clear()
+                dummyButton.Cooldown:Hide()
+            end
+        end
+
         local isFill = (settings and settings.fillBars == true)
         local showBar = not settings or settings.showBar ~= false
         if dummyButton.Bar then
@@ -929,6 +943,8 @@ function MOD:SafeRenderDummy(dummyButton, auraData, settings)
                 if type(duration) == "number" and duration > 0 and type(expiration) == "number" then
                     local rem = math.min(duration, math.max(0, expiration))
                     local elp = duration - rem
+                    dummyButton.Bar.cdStart = GetTime() - (duration - rem)
+                    dummyButton.Bar.cdDuration = duration
                     dummyButton.Bar:SetMinMaxValues(0, duration)
                     dummyButton.Bar:SetValue(isFill and elp or rem)
                 else
@@ -959,27 +975,24 @@ function MOD:SafeRenderDummy(dummyButton, auraData, settings)
             end
         end
 
-        local showCooldownClock = not settings or settings.showCooldownClock ~= false
-        if dummyButton.Cooldown then
-            if showCooldownClock and type(duration) == "number" and duration > 0 and type(expiration) == "number" then
-                local now   = (GetTime and GetTime()) or 0
-                local start = now - (duration - expiration)
-                dummyButton.Cooldown:SetCooldown(start, duration)
-                dummyButton.Cooldown:Show()
-            else
-                dummyButton.Cooldown:Clear()
-                dummyButton.Cooldown:Hide()
-            end
-        end
-
         dummyButton:Show()
     end)
     return ok
 end
 
 function MOD:HideDummyAuras(groupName)
+    if self.dummyStartTimes then self.dummyStartTimes[groupName] = nil end
+    if self.dummyTimerCounts then self.dummyTimerCounts[groupName] = nil end
+    if self.dummySessions then self.dummySessions[groupName] = nil end
+    if self.dummyParents and self.dummyParents[groupName] then self.dummyParents[groupName]:Hide() end
+    local container = self.containers and self.containers[groupName]
+    if container and container.__ravenPreviewAlpha ~= nil then
+        container:SetAlpha(container.__ravenPreviewAlpha)
+        container.__ravenPreviewAlpha = nil
+    end
     if self.dummyFrames and self.dummyFrames[groupName] then
         for _, btn in ipairs(self.dummyFrames[groupName]) do
+            btn:SetScript("OnUpdate", nil)
             btn:Hide()
             btn:ClearAllPoints()
         end
@@ -1089,10 +1102,37 @@ function MOD:UpdateDummyAuras(groupName, container, settings)
         end
     end
 
-    local maxAuras    = settings.maxAuras or 10
-    local numDummies  = math.min(maxAuras, #dataset)
-    if not settings.isCustom and numDummies < 1 and #dataset == 0 then numDummies = math.min(maxAuras, 6) end
-
+    if #dataset == 0 then
+        dataset[1] = { name = L["MODERN_DUMMY_CUSTOM_AURA_NAME"], icon = 134400, count = 0 }
+    end
+    self.dummyStartTimes = self.dummyStartTimes or {}
+    self.dummyTimerCounts = self.dummyTimerCounts or {}
+    self.dummySessions = self.dummySessions or {}
+    local numDummies = math.max(0, math.min(100, math.floor(tonumber(settings.testTimers) or 10)))
+    local function finishPreview()
+        local bp = self.db and self.db.profile and self.db.profile.BarGroups and self.db.profile.BarGroups[groupName]
+        if bp then bp.showDummyAuras = false end
+        self:HideDummyAuras(groupName)
+    end
+    if numDummies == 0 then
+        finishPreview()
+        return
+    end
+    if self.dummyTimerCounts[groupName] ~= numDummies then
+        self.dummyStartTimes[groupName] = nil
+        self.dummyTimerCounts[groupName] = numDummies
+        local session = {}
+        self.dummySessions[groupName] = session
+        C_Timer.After(10, function()
+            if self.dummySessions[groupName] == session then finishPreview() end
+        end)
+    end
+    local startTime = self.dummyStartTimes[groupName] or GetTime()
+    self.dummyStartTimes[groupName] = startTime
+    if GetTime() >= startTime + 10 then
+        finishPreview()
+        return
+    end
     local isBar       = settings.showAsBars
     local showMiniBar = (settings.showMiniBar == true) and not isBar
     local elemWidth   = isBar and (settings.barWidth or 160)  or (settings.iconSize or 40)
@@ -1103,6 +1143,18 @@ function MOD:UpdateDummyAuras(groupName, container, settings)
     local rowSpacing = settings.rowSpacing or 4
     local wrapCount  = tonumber(settings.aurasPerRow) or 0
     local aurasPerRow = (wrapCount > 0) and wrapCount or math.max(numDummies, 1)
+
+    self.dummyParents = self.dummyParents or {}
+    local previewFrame = self.dummyParents[groupName]
+    if not previewFrame then
+        previewFrame = CreateFrame("Frame", nil, UIParent)
+        self.dummyParents[groupName] = previewFrame
+    end
+    previewFrame:SetScale(settings.scale)
+    previewFrame:SetSize(elemWidth, elemHeight)
+    previewFrame:ClearAllPoints()
+    previewFrame:SetPoint(settings.anchor or "TOPLEFT", UIParent, "CENTER", (settings.x or 0) / settings.scale, (settings.y or 0) / settings.scale)
+    previewFrame:Show()
 
     local isVertical   = (settings.orientation == "vertical")
 
@@ -1124,9 +1176,9 @@ function MOD:UpdateDummyAuras(groupName, container, settings)
     for i = 1, numDummies do
         local btn = groupDummyFrames[i]
         if not btn then
-            local ok, frame = pcall(CreateFrame, "Button", nil, container, "RavenModernAuraButtonTemplate")
+            local ok, frame = pcall(CreateFrame, "Button", nil, previewFrame, "RavenModernAuraButtonTemplate")
             if not (ok and frame) then
-                frame = CreateFrame("Button", nil, container)
+                frame = CreateFrame("Button", nil, previewFrame)
                 Mixin(frame, RavenModernAuraButtonMixin)
                 if frame.OnLoad then frame:OnLoad() end
             end
@@ -1134,11 +1186,21 @@ function MOD:UpdateDummyAuras(groupName, container, settings)
             groupDummyFrames[i] = btn
         end
 
-        btn:SetParent(container)
+        btn:SetParent(previewFrame)
         if isBar then
             self:ConfigureAuraBar(btn, settings)
         else
             self:ConfigureAuraButton(btn, settings)
+        end
+        if btn.ClearDurationBar then
+            pcall(btn.ClearDurationBar, btn)
+        elseif btn.SetDurationBar then
+            pcall(btn.SetDurationBar, btn, nil)
+        end
+        if btn.ClearDurationText then
+            pcall(btn.ClearDurationText, btn)
+        elseif btn.SetDurationText then
+            pcall(btn.SetDurationText, btn, nil)
         end
 
         local col, row
@@ -1154,19 +1216,45 @@ function MOD:UpdateDummyAuras(groupName, container, settings)
         local yOffset = row * (elemHeight + rowSpacing) * yMultiplier
 
         btn:ClearAllPoints()
-        btn:SetPoint(layoutAnchorPoint, container, layoutAnchorPoint, xOffset, yOffset)
+        btn:SetPoint(layoutAnchorPoint, previewFrame, layoutAnchorPoint, xOffset, yOffset)
         btn:SetSize(elemWidth, elemHeight)
 
-        local auraData = dataset[((i - 1) % #dataset) + 1]
-        self:SafeRenderDummy(btn, auraData, settings)
+        local sample = dataset[((i - 1) % #dataset) + 1]
+        local duration = numDummies == 1 and 10 or 10 - 7 * (i - 1) / (numDummies - 1)
+        local auraData = { name = "Test Aura", icon = "Interface\\AddOns\\Raven\\Art\\raven64.tga", count = sample.count, duration = duration }
+        for _, bar in pairs({ btn.Bar, btn.MiniBar }) do
+            bar.cdStart, bar.cdDuration = startTime, duration
+            bar.__ravenNativeFill = false
+        end
+        local function updateDummy()
+            local remaining = startTime + duration - GetTime()
+            if remaining <= 0 then
+                btn:SetScript("OnUpdate", nil)
+                btn:Hide()
+                btn:ClearAllPoints()
+                if i == 1 then
+                    finishPreview()
+                end
+                return
+            end
+            auraData.expiration = remaining
+            self:SafeRenderDummy(btn, auraData, settings)
+        end
+        btn:SetScript("OnUpdate", updateDummy)
+        updateDummy()
     end
 
     for i = numDummies + 1, #groupDummyFrames do
         if groupDummyFrames[i] then
+            groupDummyFrames[i]:SetScript("OnUpdate", nil)
             groupDummyFrames[i]:Hide()
             groupDummyFrames[i]:ClearAllPoints()
         end
     end
+    if container.__ravenPreviewAlpha == nil then
+        container.__ravenPreviewAlpha = container:GetAlpha()
+    end
+    container:SetAlpha(0)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1279,7 +1367,10 @@ function MOD:ApplyEnabledState()
     if isEnabled then
         self:UpdateContainers()
     else
-        for _, container in pairs(self.containers) do safeHide(container) end
+        for name, container in pairs(self.containers) do
+            self:HideDummyAuras(name)
+            safeHide(container)
+        end
         for _, anchor   in pairs(self.anchors)    do safeHide(anchor)    end
     end
 end
@@ -1504,6 +1595,7 @@ end
 function MOD:ReleaseBarGroup(bp)
     if bp and bp.name then
         local name = bp.name
+        self:HideDummyAuras(name)
         if self.containers and self.containers[name] then
             local container = self.containers[name]
             safeHide(container)
@@ -3652,6 +3744,11 @@ function MOD:UpdateGroupPositionFromAnchor(groupName, anchorFrame, isFinal)
     if container then
         container:ClearAllPoints()
         container:SetPoint(anchorPoint, UIParent, "CENTER", x / settings.scale, y / settings.scale)
+    end
+    local previewFrame = self.dummyParents and self.dummyParents[groupName]
+    if previewFrame then
+        previewFrame:ClearAllPoints()
+        previewFrame:SetPoint(anchorPoint, UIParent, "CENTER", x / settings.scale, y / settings.scale)
     end
 
     local acereg = LibStub("AceConfigRegistry-3.0", true)
