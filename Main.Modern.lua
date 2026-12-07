@@ -600,10 +600,9 @@ local function buildGroupSettings(bg)
     settings.detectBuffs            = (bg.detectBuffs == true)
     settings.showWeaponEnchantments = (bg.showWeaponEnchantments == true)
 
-    if bg.useDefaultFontsAndTextures and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyFontsAndTextures then
-        MOD:CopyFontsAndTextures(MOD.db.global.Defaults, bg)
-    end
-    settings.fgAlpha = bg.fgAlpha
+    local groupDefaults = MOD.db and MOD.db.global and MOD.db.global.Defaults
+    local fontSource = bg.useDefaultFontsAndTextures and groupDefaults or bg
+    settings.fgAlpha = fontSource.fgAlpha
     local defaults = MOD.db and MOD.db.global or {}
     local function standardColor(name)
         return (not bg.useDefaultColors and bg[string.lower(name) .. "Color"]) or defaults["Default" .. name .. "Color"]
@@ -653,14 +652,16 @@ local function buildGroupSettings(bg)
     settings.orientation = (cfgDef and cfgDef.orientation) or "horizontal"
     settings.barIconPosition = (cfgDef and cfgDef.icon) or "left"
 
+    local dimensionSource = bg.useDefaultDimensions and groupDefaults or bg
+    local dimensionPrefix = dimensionSource ~= bg and cfgDef and cfgDef.iconOnly and "i_" or ""
     local isMiniBarConfig = (config >= 9 and config <= 12) or (iconOnly and cfgDef and (cfgDef.bars == "r2l" or cfgDef.bars == "l2r"))
-    local showBar = (bg.hideBar ~= true)
+    local showBar = (dimensionSource[dimensionPrefix .. "hideBar"] ~= true)
     settings.showBar = showBar
     settings.showMiniBar = showBar and ((bg.showMiniBar == true) or (iconOnly and isMiniBarConfig))
     settings.miniBarPosition = bg.miniBarPosition or "BELOW"
     settings.miniBarDirection = (cfgDef and cfgDef.bars) or bg.miniBarDirection or "r2l"
 
-    local resolvedBarHeight = bg.barHeight
+    local resolvedBarHeight = dimensionSource[dimensionPrefix .. "barHeight"]
     if (bg.useDefaultDimensions or not resolvedBarHeight) and MOD.db and MOD.db.global and MOD.db.global.Defaults then
         resolvedBarHeight = resolvedBarHeight or (iconOnly and MOD.db.global.Defaults.i_barHeight) or MOD.db.global.Defaults.barHeight
     end
@@ -669,39 +670,31 @@ local function buildGroupSettings(bg)
     settings.miniBarHeight = resolvedBarHeight
     settings.miniBarGap = 2
 
-    if bg.useDefaultDimensions and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyDimensions then
-        local hideCount = bg.hideCount
-        MOD:CopyDimensions(MOD.db.global.Defaults, bg)
-        bg.hideCount = hideCount
-    end
-    settings.iconSize   = bg.iconSize or 40
-    settings.iconOffsetX = bg.iconOffsetX or 0
-    settings.iconOffsetY = bg.iconOffsetY or 0
-    settings.barWidth   = bg.barWidth or 160
-    settings.barHeight  = bg.barHeight or 20
-    local scale = tonumber(bg.scale)
+    settings.iconSize   = dimensionSource[dimensionPrefix .. "iconSize"] or 40
+    settings.iconOffsetX = dimensionSource[dimensionPrefix .. "iconOffsetX"] or 0
+    settings.iconOffsetY = dimensionSource[dimensionPrefix .. "iconOffsetY"] or 0
+    settings.barWidth   = dimensionSource[dimensionPrefix .. "barWidth"] or 160
+    settings.barHeight  = dimensionSource[dimensionPrefix .. "barHeight"] or 20
+    local scale = tonumber(dimensionSource[dimensionPrefix .. "scale"])
     settings.scale      = (scale and scale > 0) and scale or 1
-    settings.spacing    = bg.spacingX or 4
-    settings.rowSpacing = bg.spacingY or bg.spacingX or 4
+    settings.spacing    = dimensionSource[dimensionPrefix .. "spacingX"] or 4
+    settings.rowSpacing = dimensionSource[dimensionPrefix .. "spacingY"] or dimensionSource[dimensionPrefix .. "spacingX"] or 4
 
     settings.aurasPerRow = (bg.wrap and bg.wrap > 0) and bg.wrap or 0
     settings.maxAuras    = (bg.maxBars and bg.maxBars > 0) and bg.maxBars or 10
 
     settings.fillBars          = (bg.fillBars == true)
-    settings.showDuration      = bg.hideValue ~= true
-    settings.showCooldownClock = bg.hideClock ~= true
+    settings.showDuration      = dimensionSource[dimensionPrefix .. "hideValue"] ~= true
+    settings.showCooldownClock = dimensionSource[dimensionPrefix .. "hideClock"] ~= true
     settings.showDummyAuras    = (bg.showDummyAuras == true)
-    settings.showLabel         = bg.hideLabel ~= true
+    settings.showLabel         = dimensionSource[dimensionPrefix .. "hideLabel"] ~= true
     settings.showCount         = bg.hideCount ~= true
     settings.showBar           = showBar
-    settings.showIcon          = bg.hideIcon ~= true
-    settings.fontSize          = bg.timeFSize or 12
+    settings.showIcon          = dimensionSource[dimensionPrefix .. "hideIcon"] ~= true
+    settings.fontSize          = fontSource.timeFSize or 12
     settings.durationOffset    = bg.timeOffset or 0
 
-    if bg.useDefaultTimeFormat and MOD.db and MOD.db.global and MOD.db.global.Defaults and MOD.CopyTimeFormat then
-        MOD:CopyTimeFormat(MOD.db.global.Defaults, bg)
-    end
-    settings.showDispelIcon = bg.showDispelIcon == true
+    settings.showDispelIcon = dimensionSource[dimensionPrefix .. "showDispelIcon"] == true
     settings.dispelIconAnchor = bg.dispelIconAnchor
     settings.dispelIconOffsetX = bg.dispelIconOffsetX
     settings.dispelIconOffsetY = bg.dispelIconOffsetY
@@ -709,15 +702,15 @@ local function buildGroupSettings(bg)
     settings.labelAlign   = bg.labelAlign or "MIDDLE"
     settings.labelOffset  = bg.labelOffset or 0
     settings.labelInset   = bg.labelInset or 0
-    settings.labelFont    = bg.labelFont
-    settings.labelFSize   = bg.labelFSize or bg.fontSize or 12
-    settings.labelAlpha   = bg.labelAlpha or 1
-    settings.labelColor   = bg.labelColor
-    settings.labelOutline = bg.labelOutline
-    settings.labelShadow  = bg.labelShadow
-    settings.labelThick   = bg.labelThick
-    settings.labelMono    = bg.labelMono
-    settings.labelSpecial = bg.labelSpecial
+    settings.labelFont    = fontSource.labelFont
+    settings.labelFSize   = fontSource.labelFSize or bg.fontSize or 12
+    settings.labelAlpha   = fontSource.labelAlpha or 1
+    settings.labelColor   = fontSource.labelColor
+    settings.labelOutline = fontSource.labelOutline
+    settings.labelShadow  = fontSource.labelShadow
+    settings.labelThick   = fontSource.labelThick
+    settings.labelMono    = fontSource.labelMono
+    settings.labelSpecial = fontSource.labelSpecial
     settings.labelWrap    = bg.labelWrap
     settings.labelCenter  = bg.labelCenter
     settings.labelAuto    = bg.labelAuto
@@ -725,35 +718,35 @@ local function buildGroupSettings(bg)
     settings.timeAlign   = bg.timeAlign or "normal"
     settings.timeOffset  = bg.timeOffset or 0
     settings.timeInset   = bg.timeInset or 0
-    settings.timeFont    = bg.timeFont
-    settings.timeFSize   = bg.timeFSize or bg.fontSize or 12
-    settings.timeAlpha   = bg.timeAlpha or 1
-    settings.timeColor   = bg.timeColor
-    settings.timeOutline = bg.timeOutline
-    settings.timeShadow  = bg.timeShadow
-    settings.timeThick   = bg.timeThick
-    settings.timeMono    = bg.timeMono
-    settings.timeSpecial = bg.timeSpecial
+    settings.timeFont    = fontSource.timeFont
+    settings.timeFSize   = fontSource.timeFSize or bg.fontSize or 12
+    settings.timeAlpha   = fontSource.timeAlpha or 1
+    settings.timeColor   = fontSource.timeColor
+    settings.timeOutline = fontSource.timeOutline
+    settings.timeShadow  = fontSource.timeShadow
+    settings.timeThick   = fontSource.timeThick
+    settings.timeMono    = fontSource.timeMono
+    settings.timeSpecial = fontSource.timeSpecial
     settings.timeIcon    = bg.timeIcon
 
-    settings.iconFont    = bg.iconFont
-    settings.iconFSize   = bg.iconFSize or 10
-    settings.iconAlpha   = bg.iconAlpha or 1
-    settings.iconColor   = bg.iconColor
-    settings.iconOutline = bg.iconOutline
-    settings.iconShadow  = bg.iconShadow
-    settings.iconThick   = bg.iconThick
-    settings.iconMono    = bg.iconMono
-    settings.iconSpecial = bg.iconSpecial
+    settings.iconFont    = fontSource.iconFont
+    settings.iconFSize   = fontSource.iconFSize or 10
+    settings.iconAlpha   = fontSource.iconAlpha or 1
+    settings.iconColor   = fontSource.iconColor
+    settings.iconOutline = fontSource.iconOutline
+    settings.iconShadow  = fontSource.iconShadow
+    settings.iconThick   = fontSource.iconThick
+    settings.iconMono    = fontSource.iconMono
+    settings.iconSpecial = fontSource.iconSpecial
     settings.iconAlign   = bg.iconAlign or "CENTER"
     settings.iconInset   = bg.iconInset or 0
     settings.iconOffset  = bg.iconOffset or 0
 
-    settings.texture     = bg.texture
-    settings.bgtexture   = bg.bgtexture
-    settings.bgAlpha = bg.bgAlpha
-    settings.bgSaturation = bg.bgSaturation
-    settings.bgBrightness = bg.bgBrightness
+    settings.texture     = fontSource.texture
+    settings.bgtexture   = fontSource.bgtexture
+    settings.bgAlpha = fontSource.bgAlpha
+    settings.bgSaturation = fontSource.bgSaturation
+    settings.bgBrightness = fontSource.bgBrightness
     settings.bgColor = bg.bgColors == "Custom" and bg.bgColor or nil
 
     -- sortMethod
@@ -1627,18 +1620,25 @@ function MOD:CreateAuraContainer(name)
     return container
 end
 
-function MOD:RecreateContainer(name)
+function MOD:RecreateContainer(name, filter, maxCount)
     local oldContainer = self.containers[name]
     if oldContainer then
         safeHide(oldContainer)
         oldContainer:ClearAllPoints()
+        local cleared = not oldContainer.AddAuraGroup
         if oldContainer.ClearAuraGroups then
-            pcall(oldContainer.ClearAuraGroups, oldContainer)
+            cleared = pcall(oldContainer.ClearAuraGroups, oldContainer)
         elseif oldContainer.RemoveAuraGroup then
             pcall(oldContainer.RemoveAuraGroup, oldContainer, name)
         end
         if oldContainer.ClearItemEnchantments then
-            pcall(oldContainer.ClearItemEnchantments, oldContainer)
+            cleared = pcall(oldContainer.ClearItemEnchantments, oldContainer) and cleared
+        elseif oldContainer.AddItemEnchantment then
+            cleared = false
+        end
+        if cleared and (not oldContainer.AddAuraFilter or
+            (oldContainer.__ravenFilter == filter and oldContainer.__ravenMaxCount == maxCount)) then
+            return oldContainer
         end
         for _, child in ipairs({ oldContainer:GetChildren() }) do
             if child.Hide then pcall(child.Hide, child) end
@@ -2993,7 +2993,7 @@ function MOD:ConfigureContainerButtons(container, settings)
     end
 
     for _, child in ipairs({ container:GetChildren() }) do
-        if not child.IsForbidden or not child:IsForbidden() then
+        if not child.__ravenAuxiliary and (not child.IsForbidden or not child:IsForbidden()) then
             if isBar then
                 MOD:ConfigureAuraBar(child, child.__ravenSettings or settings)
             else
@@ -3043,7 +3043,13 @@ local function ConfigureCooldownButtons(container, settings, bg)
         return a.id < b.id
     end)
 
+    local pool = container.cooldownButtonPool or {}
+    container.cooldownButtonPool = pool
     container.cooldownButtons = {}
+    for i = #spells + 1, #pool do
+        pool[i]:Hide()
+        pool[i]:ClearAllPoints()
+    end
     local width = settings.showAsBars and settings.barWidth or settings.iconSize
     local height = settings.showAsBars and settings.barHeight or settings.iconSize
     local layoutHeight = height
@@ -3085,12 +3091,19 @@ local function ConfigureCooldownButtons(container, settings, bg)
             end
         end
     end
-    for _, spell in ipairs(spells) do
-        local button = CreateFrame("Frame", nil, container)
-        button.Icon = button:CreateTexture(nil, "ARTWORK")
+    for i, spell in ipairs(spells) do
+        local button = pool[i]
+        if not button then
+            button = CreateFrame("Frame", nil, container)
+            button.__ravenAuxiliary = true
+            button.Icon = button:CreateTexture(nil, "ARTWORK")
+            pool[i] = button
+        end
+        button.cooldownOnGCD = nil
         local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell.id)
         button.Icon:SetTexture(info and info.iconID or 134400)
         if settings.showAsBars then
+            if button.MiniBar then button.MiniBar:Hide() end
             MOD:ConfigureAuraBar(button, settings)
         else
             MOD:ConfigureAuraButton(button, settings)
@@ -3103,6 +3116,7 @@ local function ConfigureCooldownButtons(container, settings, bg)
         button.cooldown:SetAllPoints(button.Icon)
         button.cooldown:SetHideCountdownNumbers(settings.showDuration == false)
         button.timerBar = settings.showAsBars and button.Bar or button.MiniBar
+        if not settings.showAsBars and not settings.showMiniBar then button.timerBar = nil end
         if button.timerBar then button.timerBar.__ravenNativeFill = true end
         button.spellID = spell.id
         function button:UpdateCooldown(checkGCD)
@@ -3129,8 +3143,12 @@ local function ConfigureCooldownButtons(container, settings, bg)
         button:UpdateCooldown()
     end
     container:LayoutCooldownButtons()
+    local watcher = container.cooldownWatcher
     if #spells > 0 then
-        local watcher = CreateFrame("Frame", nil, container)
+        watcher = container.cooldownWatcher or CreateFrame("Frame", nil, container)
+        container.cooldownWatcher = watcher
+        watcher.__ravenAuxiliary = true
+        watcher:Show()
         local elapsedTime = 0
         watcher:SetScript("OnUpdate", function(_, elapsed)
             elapsedTime = elapsedTime + elapsed
@@ -3149,6 +3167,9 @@ local function ConfigureCooldownButtons(container, settings, bg)
             end
             if changed then container:LayoutCooldownButtons() end
         end)
+    elseif watcher then
+        watcher:SetScript("OnUpdate", nil)
+        watcher:Hide()
     end
 end
 
@@ -3181,7 +3202,9 @@ function MOD:UpdateContainers(groupName)
         if (groupName == nil or groupName == name) and type(bg) == "table" then
             local settings = buildGroupSettings(bg)
             if settings.enabled then
-                local container = self:RecreateContainer(name)
+                local filter = settings.filter or "HELPFUL"
+                local maxCount = settings.maxAuras or 10
+                local container = self:RecreateContainer(name, filter, maxCount)
                 container.dbSettings = settings
                 container.groupName  = name
                 container.unit       = settings.unit or "player"
@@ -3271,10 +3294,10 @@ function MOD:UpdateContainers(groupName)
                     pcall(container.SetFlowLayoutGroupSpacing, container, 0)
                 end
 
-                local filter   = settings.filter   or "HELPFUL"
-                local maxCount = settings.maxAuras  or 10
-                if container.AddAuraFilter then
+                if container.AddAuraFilter and not container.__ravenFilter then
                     container:AddAuraFilter(filter, { maxFrameCount = maxCount })
+                    container.__ravenFilter = filter
+                    container.__ravenMaxCount = maxCount
                 end
                 if container.SetFilter then
                     container:SetFilter(filter)
