@@ -5,7 +5,8 @@ Raven.SpellDatabase = database
 local interface = select(4, GetBuildInfo())
 database.expansion = interface >= 10000 and interface < 20000 and "Forever" or "Midnight"
 local locale = GetLocale()
-database.locale = (locale == "enGB") and "enUS" or locale
+local localeAliases = { enGB = "enUS", ptPT = "ptBR" }
+database.locale = localeAliases[locale] or locale
 
 local seen = {}
 database.spellDataParts = setmetatable({}, {

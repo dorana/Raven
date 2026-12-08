@@ -50,9 +50,54 @@ jobs:
       - name: Package and release
         uses: BigWigsMods/packager@v2
 
-##      # another example where we supply additional arguments, this example is specifically to release
-##      # for the Wrath of the Lich King Classic version of the game and doesn't upload to WoWInterface
-##      - name: Package and release for Wrath of the Lich King Classic
-##        uses: BigWigsMods/packager@v2
-##        with:
-##          args: -g wrath -w 0
+  release-locale-databases:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+    strategy:
+      matrix:
+        include:
+          - addon: Raven_Database_deDE
+            project_id: 1843043
+          - addon: Raven_Database_ruRU
+            project_id: 1860848
+          - addon: Raven_Database_zhCN
+            project_id: 1860856
+          - addon: Raven_Database_zhTW
+            project_id: 1860868
+          - addon: Raven_Database_esES
+            project_id: 1860744
+          - addon: Raven_Database_frFR
+            project_id: 1860756
+          - addon: Raven_Database_itIT
+            project_id: 1860758
+          - addon: Raven_Database_esMX
+            project_id: 1860753
+          - addon: Raven_Database_ptBR
+            project_id: 1860838
+          - addon: Raven_Database_koKR
+            project_id: 1860798
+    steps:
+      - name: Clone locale package source
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          path: locale-package
+
+      - name: Prepare locale package
+        run: |
+          cd locale-package
+
+          # Keep Git metadata, remove everything else
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+
+          # Copy only the selected locale addon
+          cp -a ../${{ matrix.addon }} .
+
+          # Use dedicated packaging configuration for this locale
+          printf "package-as: %s\nenable-nolib-creation: no\n" "${{ matrix.addon }}" > .pkgmeta
+
+      - name: Package and release locale database
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -p ${{ matrix.project_id }} -w 0 -a 0 -t locale-package

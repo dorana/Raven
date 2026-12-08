@@ -1,3 +1,2 @@
 package-as: Raven_Database_deDE
-ignore:
-  - pkgmeta.yaml
+enable-nolib-creation: no

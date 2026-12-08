@@ -8,8 +8,6 @@ ignore:
  - FAQ.txt
  - tests
  - scripts
- - Raven_Classic.toc
- - Raven_Options/Raven_Options_Classic.toc
  - Raven_Database_deDE
  - Raven_Database_esES
  - Raven_Database_esMX
