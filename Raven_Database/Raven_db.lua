@@ -30,8 +30,8 @@ function database:ResolveSpellName(spellName)
         return {}
     end
 
-    if spellName:match("^#(%d+)$") then
-        local id = tonumber(spellName:match("^#(%d+)$"))
+    if spellName:match("^#(%d+)") then
+        local id = tonumber(spellName:match("^#(%d+)"))
         return id and id > 0 and { id } or {}
     end
 

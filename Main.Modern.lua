@@ -153,6 +153,14 @@ function MOD:EnsureSpellDatabaseLoaded()
 end
 
 function MOD:ResolveSpellName(spellName)
+    if type(spellName) == "string" then
+        local idText = spellName:match("^#(%d+)")
+        if idText then
+            local id = tonumber(idText)
+            return id and id > 0 and { id } or {}
+        end
+    end
+
     self:EnsureSpellDatabaseLoaded()
     if Raven.SpellDatabase and Raven.SpellDatabase.ResolveSpellName then
         local ids = Raven.SpellDatabase:ResolveSpellName(spellName)
@@ -228,6 +236,16 @@ function MOD:ResolveAllSpellLists()
         global.SpellListsResolved[listName] = resolved
         if type(spellList) == "table" then
             for spellName, fallback in pairs(spellList) do
+                if type(spellName) == "string" then
+                    local idText = spellName:match("^#(%d+)")
+                    if idText then
+                        local spellId = tonumber(idText)
+                        if spellId and spellId > 0 then
+                            resolved[spellId] = true
+                        end
+                    end
+                end
+
                 local spellIds = self:ResolveSpellName(spellName)
                 for _, spellId in ipairs(spellIds) do
                     if type(spellId) == "number" and spellId > 0 then resolved[spellId] = true end
