@@ -2304,6 +2304,9 @@ end
 local function DeleteSpellList()
 	if lists.select then
 		MOD.db.global.SpellLists[lists.select] = nil
+		if MOD.db.global.SpellListsResolved then
+			MOD.db.global.SpellListsResolved[lists.select] = nil
+		end
 		if MOD.db.profile and MOD.db.profile.SpellIDLists then
 			MOD.db.profile.SpellIDLists[lists.select] = nil
 		end
@@ -2312,6 +2315,9 @@ local function DeleteSpellList()
 		end
 		if MOD.db.profile and MOD.db.profile.SpellIDs then
 			MOD.db.profile.SpellIDs[lists.select] = nil
+		end
+		if MOD.ResolveAllSpellLists then
+			MOD:ResolveAllSpellLists()
 		end
 	end
 	SetSelectedSpellList(nil)

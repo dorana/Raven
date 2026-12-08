@@ -8,6 +8,55 @@ local locale = GetLocale()
 local localeAliases = { enGB = "enUS", ptPT = "ptBR" }
 database.locale = localeAliases[locale] or locale
 
+local function copyUniqueIDs(ids)
+    local result, seen = {}, {}
+    if type(ids) ~= "table" then return result end
+    for _, id in ipairs(ids) do
+        id = tonumber(id)
+        if id and id > 0 and not seen[id] then
+            seen[id] = true
+            result[#result + 1] = id
+        end
+    end
+    return result
+end
+
+-- Resolve a spell name to every known rank/variant ID in the load-on-demand database.
+function database:ResolveSpellName(spellName)
+    if type(spellName) == "number" then
+        return spellName > 0 and { spellName } or {}
+    end
+    if type(spellName) ~= "string" or spellName == "" then
+        return {}
+    end
+
+    if spellName:match("^#(%d+)$") then
+        local id = tonumber(spellName:match("^#(%d+)$"))
+        return id and id > 0 and { id } or {}
+    end
+
+    local numeric = tonumber(spellName)
+    if numeric and numeric > 0 then
+        return { numeric }
+    end
+
+    local ids = copyUniqueIDs((Raven.SpellIdCache or {})[spellName])
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, spellName)
+        if ok and info then
+            local id = tonumber(info.spellID)
+            if id and id > 0 then
+                local found = false
+                for _, existingID in ipairs(ids) do
+                    if existingID == id then found = true; break end
+                end
+                if not found then ids[#ids + 1] = id end
+            end
+        end
+    end
+    return ids
+end
+
 local seen = {}
 database.spellDataParts = setmetatable({}, {
     __newindex = function(_, name, ids)

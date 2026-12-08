@@ -120,6 +120,51 @@ function MOD:ResolveSpellIDs(spell)
     return ids
 end
 
+local function isAddonLoaded(addonName)
+    if C_AddOns and C_AddOns.IsAddOnLoaded then
+        return C_AddOns.IsAddOnLoaded(addonName)
+    end
+    return IsAddOnLoaded and IsAddOnLoaded(addonName)
+end
+
+local function loadAddon(addonName)
+    if not addonName or isAddonLoaded(addonName) then return true end
+    if C_AddOns and C_AddOns.LoadAddOn then
+        local loaded = C_AddOns.LoadAddOn(addonName)
+        return loaded == true
+    end
+    if LoadAddOn then
+        local loaded = LoadAddOn(addonName)
+        return loaded == true
+    end
+    return false
+end
+
+function MOD:EnsureSpellDatabaseLoaded()
+    if not loadAddon("Raven_Database") then return false end
+
+    local locale = GetLocale()
+    local localeAliases = { enGB = "enUS", ptPT = "ptBR" }
+    locale = localeAliases[locale] or locale
+    if locale ~= "enUS" then
+        loadAddon("Raven_Database_" .. locale)
+    end
+    return isAddonLoaded("Raven_Database")
+end
+
+function MOD:ResolveSpellName(spellName)
+    self:EnsureSpellDatabaseLoaded()
+    if Raven.SpellDatabase and Raven.SpellDatabase.ResolveSpellName then
+        local ids = Raven.SpellDatabase:ResolveSpellName(spellName)
+        if type(ids) == "table" and #ids > 0 then
+            return ids
+        end
+    end
+
+    local id = self:ResolveSpellID(spellName)
+    return id and { id } or {}
+end
+
 function MOD:ResolveCustomBarSpellIDs(bar)
     local ids = self:ResolveSpellIDs(bar.action)
     bar.resolvedSpellIds = {}
@@ -140,14 +185,18 @@ local function rebuildSpellIDList(self, listName)
     local ids = runtimeLists[listName] or {}
     runtimeLists[listName] = ids
     for id in pairs(ids) do ids[id] = nil end
+    local resolved = self.db.global and self.db.global.SpellListsResolved
+                      and self.db.global.SpellListsResolved[listName]
+    if type(resolved) == "table" then
+        for id in pairs(resolved) do ids[id] = true end
+        return
+    end
     local list = self.db.global and self.db.global.SpellLists and self.db.global.SpellLists[listName]
     if type(list) ~= "table" then return end
     for spell, fallback in pairs(list) do
-        local resolved = self:ResolveSpellIDs(spell)
-        for _, id in ipairs(resolved) do ids[id] = true end
-        if #resolved == 0 and type(fallback) == "number" and fallback > 0 then
-            ids[fallback] = true
-        end
+        local spellIds = self:ResolveSpellName(spell)
+        for _, id in ipairs(spellIds) do ids[id] = true end
+        if #spellIds == 0 and type(fallback) == "number" and fallback > 0 then ids[fallback] = true end
     end
 end
 
@@ -162,12 +211,42 @@ end
 
 function MOD:ResolveAllSpellLists()
     if not self.db then return end
+    if self.resolvingSpellLists then return end
+    self.resolvingSpellLists = true
+
+    local global = self.db.global
+    global.SpellLists = global.SpellLists or {}
+    global.SpellListsResolved = global.SpellListsResolved or {}
+
+    for listName in pairs(global.SpellListsResolved) do
+        if not global.SpellLists[listName] then global.SpellListsResolved[listName] = nil end
+    end
+
+    self:EnsureSpellDatabaseLoaded()
+    for listName, spellList in pairs(global.SpellLists) do
+        local resolved = {}
+        global.SpellListsResolved[listName] = resolved
+        if type(spellList) == "table" then
+            for spellName, fallback in pairs(spellList) do
+                local spellIds = self:ResolveSpellName(spellName)
+                for _, spellId in ipairs(spellIds) do
+                    if type(spellId) == "number" and spellId > 0 then resolved[spellId] = true end
+                end
+                if next(spellIds) == nil and type(fallback) == "number" and fallback > 0 then
+                    resolved[fallback] = true
+                end
+            end
+        end
+    end
+
     local runtimeLists = getRuntimeSpellIDLists(self)
     for k in pairs(runtimeLists) do runtimeLists[k] = nil end
+    self.resolvingSpellLists = nil
 end
 
 function MOD:UpdateSpellIDList(listName, _spellKey, _added)
     if not self.db or not listName then return end
+    self:ResolveAllSpellLists()
     local runtimeLists = getRuntimeSpellIDLists(self)
     runtimeLists[listName] = nil
     if self.UpdateContainers then self:UpdateContainers() end
@@ -1308,6 +1387,10 @@ function MOD:OnInitialize()
         MOD.db.profile.SpellIDLists = nil
         MOD.db.profile.SpellLists = nil
         MOD.db.profile.SpellIDs = nil
+    end
+    if MOD.db and MOD.db.global then
+        MOD.db.global.SpellListsResolved = MOD.db.global.SpellListsResolved or {}
+        MOD:ResolveAllSpellLists()
     end
     MOD:InitializeLDB()
 end
@@ -2829,7 +2912,11 @@ function MOD:ConfigureContainerButtons(container, settings)
         end
         for _, listInfo in ipairs(reversedLists) do
             local isWhitelist = (listInfo.filterType == "whitelist" or listInfo.type == "whitelist")
-            local spellList = MOD.GetSpellIDList and MOD:GetSpellIDList(listInfo.name)
+            local spellList = MOD.db and MOD.db.global and MOD.db.global.SpellListsResolved
+                              and MOD.db.global.SpellListsResolved[listInfo.name]
+            if type(spellList) ~= "table" then
+                spellList = MOD.GetSpellIDList and MOD:GetSpellIDList(listInfo.name)
+            end
             if spellList then
                 for spellId in pairs(spellList) do
                     local id = tonumber(spellId)
@@ -3855,7 +3942,11 @@ function MOD:ShouldShowAura(groupName, aura)
     if not auraSpellId then return true end
 
     for _, listInfo in ipairs(settings.lists) do
-        local list = MOD.GetSpellIDList and MOD:GetSpellIDList(listInfo.name)
+        local list = self.db and self.db.global and self.db.global.SpellListsResolved
+                     and self.db.global.SpellListsResolved[listInfo.name]
+        if type(list) ~= "table" then
+            list = MOD.GetSpellIDList and MOD:GetSpellIDList(listInfo.name)
+        end
         if list and list[auraSpellId] then
             return listInfo.filterType == "whitelist"
         elseif not list then

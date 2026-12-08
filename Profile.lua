@@ -1590,6 +1590,9 @@ function MOD:RegisterSpellList(name, spellList, reset)
 			end
 		end
 	end
+	if MOD.isModernUI and MOD.ResolveAllSpellLists then
+		MOD:ResolveAllSpellLists()
+	end
 	return count
 end
 
@@ -1682,6 +1685,7 @@ MOD.DefaultProfile = {
 		DetectSpellEffects = true, -- enable detecting spell effects
 		SpellEffects = {}, -- descriptors for spell effects
 		SpellLists = {}, -- spell lists
+		SpellListsResolved = {}, -- resolved numeric spell IDs by spell list name
 		DefaultBuffColor = MOD.HexColor("8ae234"), -- Green1
 		DefaultDebuffColor = MOD.HexColor("fcaf3e"), -- Orange1
 		DefaultCooldownColor = MOD.HexColor("fce94f"), -- Yellow1
